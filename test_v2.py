@@ -248,6 +248,44 @@ class LifecycleAndConcurrencyTests(V2Base):
         self.assertEqual(self.client.get(f"/api/runs/{rid}/zone-activity?zone=yard&start_ms=5000&end_ms=1000").status_code, 422)
         self.assertEqual(self.client.get(f"/api/runs/{rid}/frames?start_ms=5000&end_ms=5000").status_code, 422)
 
+    def test_concurrent_incident_ack_only_one_wins_with_if_match(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        created = self.client.post("/api/missions", json={"scenario": "north-gate-v1", "threshold_s": 10}).json()
+        mid, rid = created["mission_id"], created["run_id"]
+        self.client.post(f"/api/missions/{mid}/start")
+        self.tick(24_000)
+        inc_id = self.client.get(f"/api/runs/{rid}/incidents").json()[0]["id"]
+
+        def _try_ack(idx: int):
+            return self.client.post(
+                f"/api/runs/{rid}/incidents/{inc_id}/acknowledge",
+                headers={"If-Match": '"1"'},
+                json={"reason": f"race-{idx}", "actor": f"op-{idx}"},
+            ).status_code
+
+        with ThreadPoolExecutor(4) as pool:
+            statuses = list(pool.map(_try_ack, range(4)))
+        self.assertEqual(statuses.count(200), 1)
+        self.assertEqual(statuses.count(412), 3)
+
+    def test_low_battery_recovery_closes_episode(self):
+        from backend.models import RuleConfig
+
+        cfg = RuleConfig(low_battery_pct=20.0, enable_after_hours=False)
+        created = self.client.post(
+            "/api/missions", json={"threshold_s": 10, "rule_config": cfg.model_dump()}
+        ).json()
+        mid, rid = created["mission_id"], created["run_id"]
+        for seq, pct in [(0, 20.0), (1, 18.5), (2, 17.0), (3, 24.0)]:
+            f = Frame(seq=seq, object="empty", raw_id=None, zone="gate", altitude_m=30.0, description="batt", battery_pct=pct)
+            self.assertEqual(self.client.post(f"/missions/{mid}/frames", json=f.model_dump()).status_code, 200)
+        incs = self.client.get(f"/api/runs/{rid}/incidents").json()
+        batt = [i for i in incs if i["rule_id"] == "low_battery"]
+        self.assertEqual(len(batt), 1)
+        self.assertEqual(batt[0]["start_seq"], 1)
+        self.assertEqual(batt[0]["end_seq"], 2)
+
 
 class SimulationLabAndSecurityTests(V2Base):
     def test_rerun_and_compare_dedup_vs_per_frame_without_mutating_original(self):

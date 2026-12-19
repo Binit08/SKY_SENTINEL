@@ -755,6 +755,27 @@ def step_temporal_engine(
                     details={"battery_pct": f.battery_pct, "min_battery_pct": b_ep["min_pct"]},
                 ))
         elif b_ep:
+            if b_ep.get("alerted"):
+                risk = score_incident(
+                    "low_battery", zone_obj, after_hours_flag,
+                    b_ep["observed_ms"], prior_incidents_count,
+                )
+                actions.append(EpisodeAction(
+                    action="end_incident",
+                    rule_id="low_battery",
+                    episode_key=b_ep["episode_key"],
+                    zone=f.zone,
+                    start_seq=b_ep["start"],
+                    alert_seq=b_ep["alert_seq"],
+                    end_seq=b_ep["last"],
+                    observed_ms=b_ep["observed_ms"],
+                    gap_count=0,
+                    track_id=None,
+                    title=f"Drone battery recovered ({f.battery_pct:.1f}%)",
+                    summary=f"Battery recovered above {cfg.low_battery_pct:.0f}% (minimum observed: {b_ep['min_pct']:.1f}%).",
+                    uncertainty="",
+                    risk=risk,
+                ))
             b_ep = {}
         mem["battery_ep"] = b_ep
 
