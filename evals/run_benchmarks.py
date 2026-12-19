@@ -321,8 +321,11 @@ def run_all(save: bool = True) -> dict[str, Any]:
         ],
     }
     if save:
+        import os
         RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        RESULTS_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        tmp_path = RESULTS_PATH.with_suffix(".tmp")
+        tmp_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        os.replace(tmp_path, RESULTS_PATH)
     return report
 
 

@@ -243,6 +243,11 @@ class LifecycleAndConcurrencyTests(V2Base):
         tail = self.client.get(f"/api/runs/{rid}/changes?after={chg['high_water']}").json()
         self.assertEqual(tail["changes"], [])
 
+        # Regression: invalid half-open time ranges rejected with 422
+        self.assertEqual(self.client.get(f"/api/runs/{rid}/events?start_ms=5000&end_ms=1000").status_code, 422)
+        self.assertEqual(self.client.get(f"/api/runs/{rid}/zone-activity?zone=yard&start_ms=5000&end_ms=1000").status_code, 422)
+        self.assertEqual(self.client.get(f"/api/runs/{rid}/frames?start_ms=5000&end_ms=5000").status_code, 422)
+
 
 class SimulationLabAndSecurityTests(V2Base):
     def test_rerun_and_compare_dedup_vs_per_frame_without_mutating_original(self):

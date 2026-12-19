@@ -328,9 +328,26 @@ export default function MonitoringPage() {
                 <span>
                   {uploadJob.original_name} · <strong className="text-[#22d3ee]">{uploadJob.status.toUpperCase()}</strong> ({uploadJob.phase})
                 </span>
-                <span className="text-[#94a3b8]">
-                  {uploadJob.processed}/{uploadJob.total || "?"} frames · {uploadJob.detector_status}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[#94a3b8]">
+                    {uploadJob.processed}/{uploadJob.total || "?"} frames · {uploadJob.detector_status}
+                  </span>
+                  {(uploadJob.status === "queued" || uploadJob.status === "running") && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await fetch(`/api/jobs/${encodeURIComponent(uploadJob.id)}/cancel`, {
+                          method: "POST",
+                          credentials: "same-origin",
+                        }).catch(() => undefined);
+                        qc.invalidateQueries({ queryKey: ["video-job", uploadJob.id] });
+                      }}
+                      className="px-2 py-0.5 rounded border border-red-500/40 text-red-300 hover:bg-red-500/15"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

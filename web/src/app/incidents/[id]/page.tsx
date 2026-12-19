@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, History, ShieldAlert } from "lucide-react";
+import { ArrowLeft, CheckCircle2, History, ShieldAlert, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -43,6 +43,10 @@ function IncidentDetailInner() {
       qc.invalidateQueries({ queryKey: ["incidents", runId] });
       qc.invalidateQueries({ queryKey: ["snapshot", runId] });
     },
+  });
+
+  const annotateMutation = useMutation({
+    mutationFn: () => skyApi.annotateIncident(runId, incId),
   });
 
   if (!runId) {
@@ -230,7 +234,37 @@ function IncidentDetailInner() {
                 <CheckCircle2 className="h-4 w-4" /> Closed (terminal): {inc.resolution_reason}
               </div>
             )}
+            <button
+              type="button"
+              disabled={annotateMutation.isPending}
+              onClick={() => annotateMutation.mutate()}
+              className="h-9 px-3.5 rounded-lg bg-[#172330] border border-cyan-500/40 text-cyan-200 text-xs font-medium flex items-center gap-1.5 hover:bg-cyan-500/15 disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {annotateMutation.isPending ? "Annotating…" : "Run AI Annotation"}
+            </button>
           </div>
+          {annotateMutation.isError && (
+            <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/35 rounded-md px-3 py-2">
+              {annotateMutation.error.message}
+            </div>
+          )}
+          {annotateMutation.data && (
+            <div className="rounded-lg bg-[#0b121b] border border-cyan-500/30 p-3 text-xs space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 mono text-[10px]">
+                <span className="text-[#22d3ee] uppercase">
+                  AI Annotation · {annotateMutation.data.mode}
+                </span>
+                <span className="text-[#94a3b8]">
+                  status={annotateMutation.data.status} · finding={annotateMutation.data.finding} · rec={annotateMutation.data.recommendation}
+                </span>
+              </div>
+              <div className="mono text-[10px] text-[#94a3b8]">
+                evidence_ids: [{annotateMutation.data.evidence_ids.join(", ") || "none"}] · cost: $
+                {annotateMutation.data.cost_usd.toFixed(6)}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

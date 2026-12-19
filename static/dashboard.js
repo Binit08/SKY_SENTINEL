@@ -46,7 +46,9 @@ function paint() {
   const s = snapshot;
   const f = s?.latest_frame || null;
   const status = s?.status || "ready";
-  const total = s?.total_frames || ($("scenario").value === "night-yard-v1" ? 40 : 25);
+  const total =
+    s?.total_frames ||
+    ($("scenario").value === "outdoor-real-v1" ? 54 : $("scenario").value === "night-yard-v1" ? 40 : 25);
 
   $("clock").textContent = fmtTime(f ? f.seq : 0);
   setStatusBadge(status);
@@ -134,7 +136,10 @@ function renderIncidents(incidents) {
 
 async function refreshFrames() {
   if (!runId) {
-    renderStrip([], $("scenario").value === "night-yard-v1" ? 40 : 25);
+    renderStrip(
+      [],
+      $("scenario").value === "outdoor-real-v1" ? 54 : $("scenario").value === "night-yard-v1" ? 40 : 25
+    );
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = "Start a patrol to inspect committed observations.";

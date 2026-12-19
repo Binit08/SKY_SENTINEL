@@ -8,7 +8,7 @@ import shutil
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from typing import Callable
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
@@ -31,6 +31,7 @@ from backend.scenarios import SCENARIO_META, SCENARIOS
 from backend.temporal import STEP_MS
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+_BENCH_LOCK = Lock()
 STATIC_DIR = ROOT_DIR / "static"
 SESSION_COOKIE = "sky_session"
 
@@ -430,6 +431,8 @@ def create_app() -> FastAPI:
         start_ms: int = Query(0, ge=0),
         end_ms: int = Query(3_601_000, ge=0),
     ):
+        if end_ms <= start_ms:
+            raise HTTPException(422, "Use a nonempty half-open time interval")
         key = _owner(request)
         with _tx() as con:
             service.get_run_row(con, run_id, key)
@@ -646,6 +649,8 @@ def create_app() -> FastAPI:
         start_ms: int = Query(0, ge=0),
         end_ms: int = Query(3_601_000, ge=0),
     ):
+        if end_ms <= start_ms:
+            raise HTTPException(422, "Use a nonempty half-open time interval")
         key = _owner(request)
         with _tx() as con:
             return ai_tools.get_zone_activity(con, key, run_id, zone, start_ms, end_ms)
@@ -683,7 +688,12 @@ def create_app() -> FastAPI:
 
     @app.post("/api/benchmarks/run")
     def execute_benchmarks():
-        return run_benchmarks.run_all(save=True)
+        if not _BENCH_LOCK.acquire(blocking=False):
+            raise HTTPException(409, "A benchmark run is already in progress.")
+        try:
+            return run_benchmarks.run_all(save=True)
+        finally:
+            _BENCH_LOCK.release()
 
     @app.post("/api/videos/upload", status_code=202)
     async def upload_video(
@@ -696,8 +706,13 @@ def create_app() -> FastAPI:
         content_len = request.headers.get("content-length")
         if content_len and content_len.isdigit() and int(content_len) > video_pipeline.MAX_UPLOAD_BYTES:
             raise HTTPException(413, f"File exceeds maximum size limit ({video_pipeline.MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
-        body = await request.body()
-        return video_pipeline.enqueue_video_job(key, filename, body, fps=fps)
+        # Stream chunks to prevent unbounded memory growth on chunked requests without Content-Length
+        buf = bytearray()
+        async for chunk in request.stream():
+            if len(buf) + len(chunk) > video_pipeline.MAX_UPLOAD_BYTES:
+                raise HTTPException(413, f"File exceeds maximum size limit ({video_pipeline.MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
+            buf.extend(chunk)
+        return video_pipeline.enqueue_video_job(key, filename, bytes(buf), fps=fps)
 
     @app.get("/api/jobs/{job_id}")
     def get_video_job(job_id: str, request: Request):

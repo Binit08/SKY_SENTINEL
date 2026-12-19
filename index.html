@@ -17,7 +17,7 @@
     </header>
 
     <h1>Autonomous Security Console</h1>
-    <p class="sub">Milestone 1 verified backend: deterministic multi-rule engine, explainable 100-pt risk scoring, incident lifecycle, and cursor change log.</p>
+    <p class="sub">Local single-page fallback console backed by the deterministic multi-rule engine, risk scoring, incident lifecycle, and real YOLO11n+ByteTrack scenario.</p>
 
     <nav>
       <div class="controls">
@@ -27,8 +27,9 @@
       <div class="controls">
         <label class="inline">Scenario
           <select id="scenario">
-            <option value="north-gate-v1">north-gate-v1 (day · 25s)</option>
+            <option value="outdoor-real-v1">outdoor-real-v1 (real YOLO11n · 54s)</option>
             <option value="night-yard-v1">night-yard-v1 (after-hours · 40s)</option>
+            <option value="north-gate-v1">north-gate-v1 (day · 25s)</option>
           </select>
         </label>
         <label class="inline">Gate alert
@@ -76,6 +77,8 @@
             <option value="person">person</option>
             <option value="truck">truck</option>
             <option value="car">car</option>
+            <option value="bicycle">bicycle</option>
+            <option value="motorcycle">motorcycle</option>
             <option value="empty">empty</option>
             <option value="unknown">unknown</option>
           </select>
