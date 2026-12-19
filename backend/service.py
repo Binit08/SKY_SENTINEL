@@ -383,28 +383,40 @@ def read_run_frames(
     end_ms: int = 3_601_000,
     limit: int = 200,
 ) -> list[dict[str, Any]]:
+    """Query run frames by time, object, and zone — matching secondary `detections[]` too."""
     sql = (
-        "SELECT data_json, pts_ms, pts_us, analyzed, content_hash "
-        "FROM run_frames WHERE run_id=? AND pts_ms>=? AND pts_ms<?"
+        "SELECT data_json, pts_ms, pts_us, analyzed, content_hash, object, zone "
+        "FROM run_frames WHERE run_id=? AND pts_ms>=? AND pts_ms<? ORDER BY pts_us"
     )
-    args: list[Any] = [run_id, start_ms, end_ms]
-    if object_filter:
-        sql += " AND object=?"
-        args.append(object_filter)
-    if zone_filter:
-        sql += " AND zone=?"
-        args.append(zone_filter)
-    rows = con.execute(sql + " ORDER BY pts_us LIMIT ?", (*args, limit))
-    return [
-        dict(
-            json.loads(r["data_json"]),
-            pts_ms=r["pts_ms"],
-            pts_us=r["pts_us"],
-            analyzed=bool(r["analyzed"]),
-            content_hash=r["content_hash"],
+    rows = con.execute(sql, (run_id, start_ms, end_ms)).fetchall()
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        data = json.loads(r["data_json"])
+        if object_filter or zone_filter:
+            dets = data.get("detections") or []
+            det_match = any(
+                (not object_filter or d.get("object") == object_filter)
+                and (not zone_filter or str(d.get("zone") or r["zone"]) == zone_filter)
+                for d in dets
+            )
+            primary_match = (
+                (not object_filter or r["object"] == object_filter)
+                and (not zone_filter or r["zone"] == zone_filter)
+            )
+            if not (det_match or primary_match):
+                continue
+        out.append(
+            dict(
+                data,
+                pts_ms=r["pts_ms"],
+                pts_us=r["pts_us"],
+                analyzed=bool(r["analyzed"]),
+                content_hash=r["content_hash"],
+            )
         )
-        for r in rows
-    ]
+        if len(out) >= limit:
+            break
+    return out
 
 
 def legacy_snapshot(con: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
@@ -459,6 +471,7 @@ def rich_run_snapshot(con: sqlite3.Connection, run_row: sqlite3.Row) -> dict[str
     open_count = con.execute(
         "SELECT COUNT(*) FROM run_incidents WHERE run_id=? AND status='open'", (run_id,)
     ).fetchone()[0]
+    scenario_meta = SCENARIO_META.get(run_row["scenario"]) if run_row["scenario"] else None
     return {
         "run_id": run_id,
         "mission_id": run_row["mission_id"],
@@ -470,6 +483,7 @@ def rich_run_snapshot(con: sqlite3.Connection, run_row: sqlite3.Row) -> dict[str
         "status": run_row["status"],
         "engine_version": run_row["engine_version"],
         "model_version": run_row["model_version"],
+        "video_url": scenario_meta.video_url if scenario_meta else None,
         "config_hash": run_row["config_hash"],
         "rule_config": cfg,
         "zones": zones,
@@ -524,12 +538,12 @@ def rerun_analysis(
            (id, mission_id, label, parent_run_id, config_hash, rule_config_json, zones_json,
             engine_version, model_version, source_type, status, cursor, total_frames,
             change_seq, state_json, created_at_utc, completed_at_utc)
-           VALUES (?,?,?,?,?,?,?,?,'none',?,'complete',-1,?,0,'{}',?,?)""",
+           VALUES (?,?,?,?,?,?,?,?,?,?,'complete',-1,?,0,'{}',?,?)""",
         (
             new_run_id, mid, req.label, source_run_id, cfg_hash,
             req.rule_config.model_dump_json(),
             json.dumps([z.model_dump() for z in zones]),
-            ENGINE_VERSION, src_run["source_type"], len(raw_rows), now, now,
+            ENGINE_VERSION, src_run["model_version"], src_run["source_type"], len(raw_rows), now, now,
         ),
     )
     frames = [Frame.model_validate_json(r["data_json"]) for r in raw_rows]

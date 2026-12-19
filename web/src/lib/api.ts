@@ -146,6 +146,11 @@ export function fmtSeq(seq: number | null | undefined): string {
   return `${mm}:${ss}`;
 }
 
+export function extractCitationSeq(citation: string): number | null {
+  const m = citation.match(/frames=(\d+)/);
+  return m ? Number(m[1]) : null;
+}
+
 export function severityClass(severity: string): string {
   switch (severity) {
     case "critical":

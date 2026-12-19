@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-19T10:48:57Z",
+  "generated_at_utc": "2026-12-19T11:51:14Z",
   "engine_version": "rules-v2",
   "source": "measured_local_sqlite",
   "experiments": [
@@ -13,16 +13,16 @@
           "per_frame_alerts": 6,
           "episode_alerts": 1,
           "noise_reduction_pct": 83.3,
-          "per_frame_latency_ms": 21.25,
-          "episode_latency_ms": 13.51
+          "per_frame_latency_ms": 15.07,
+          "episode_latency_ms": 13.82
         },
         {
           "scenario": "night-yard-v1",
           "per_frame_alerts": 67,
           "episode_alerts": 7,
           "noise_reduction_pct": 89.6,
-          "per_frame_latency_ms": 27.49,
-          "episode_latency_ms": 15.06
+          "per_frame_latency_ms": 17.62,
+          "episode_latency_ms": 14.08
         }
       ]
     },
@@ -77,22 +77,22 @@
         {
           "fps": 1,
           "frames_processed": 30,
-          "latency_ms": 13.95,
-          "throughput_fps": 2149.8,
+          "latency_ms": 12.5,
+          "throughput_fps": 2399.8,
           "incidents_triggered": 1
         },
         {
           "fps": 3,
           "frames_processed": 90,
-          "latency_ms": 15.12,
-          "throughput_fps": 5950.5,
+          "latency_ms": 13.32,
+          "throughput_fps": 6755.8,
           "incidents_triggered": 1
         },
         {
           "fps": 5,
           "frames_processed": 150,
-          "latency_ms": 16.15,
-          "throughput_fps": 9289.0,
+          "latency_ms": 14.98,
+          "throughput_fps": 10013.4,
           "incidents_triggered": 1
         }
       ]
@@ -122,12 +122,12 @@
       "rows": [
         {
           "method": "Indexed SQL (object='car')",
-          "avg_latency_ms": 0.0295,
+          "avg_latency_ms": 0.1799,
           "matches": 4
         },
         {
           "method": "Full-scan text match",
-          "avg_latency_ms": 0.2066,
+          "avg_latency_ms": 0.1943,
           "matches": 4
         }
       ]
@@ -140,14 +140,14 @@
           "mode": "Deterministic rules only",
           "works_offline": true,
           "incidents_detected": 7,
-          "latency_ms": 16.89,
+          "latency_ms": 14.85,
           "external_cost_usd": 0.0
         },
         {
           "mode": "Hybrid (rules + bounded Gemini fallback)",
           "works_offline": true,
           "incidents_detected": 7,
-          "latency_ms": 16.89,
+          "latency_ms": 14.85,
           "external_cost_usd": 0.0,
           "note": "No live GEMINI_API_KEY configured during local benchmark; deterministic fallback executed cleanly."
         }

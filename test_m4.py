@@ -97,9 +97,35 @@ class M4Tests(unittest.TestCase):
         self.assertEqual(snap["status"], "complete")
         self.assertEqual(snap["source_type"], "prerecorded")
         self.assertEqual(snap["model_version"], "yolo11n+bytetrack")
+        self.assertEqual(snap["video_url"], "/demo/outdoor-real-v1.mp4")
         self.assertEqual(snap["cursor"], 53)
         rules_fired = {inc["rule_id"] for inc in snap["incidents"]}
         self.assertIn("restricted_zone", rules_fired)
+        # Regression: zero false vehicle_intrusion in yard! In seq 47-48 the car (#33) was in
+        # gate/perimeter, while the bicycle (#35) was in yard. Per-detection zone scoping prevents cross-object bleed.
+        self.assertNotIn("vehicle_intrusion", rules_fired)
+
+        # Regression: secondary detections inside multi-object frames (car in gate/perimeter, bicycle in yard)
+        car_gate_seqs = [f["seq"] for f in self.client.get(f"/api/runs/{rid}/frames?object=car&zone=gate").json()]
+        self.assertIn(47, car_gate_seqs)
+        car_perim_hist = self.client.get(f"/api/runs/{rid}/object-history?object=car&zone=perimeter").json()
+        self.assertGreaterEqual(car_perim_hist["total_frames"], 3)
+        car_yard_hist = self.client.get(f"/api/runs/{rid}/object-history?object=car&zone=yard").json()
+        self.assertEqual(car_yard_hist["total_frames"], 0)
+
+        yard_act = self.client.get(f"/api/runs/{rid}/zone-activity?zone=yard").json()
+        self.assertIn("bicycle", yard_act["by_object"])
+        self.assertIn("person", yard_act["by_object"])
+        self.assertNotIn("car", yard_act["by_object"])
+
+        # Regression: rerun preserves model_version provenance
+        from backend.models import RuleConfig
+        rerun = self.client.post(
+            f"/api/runs/{rid}/rerun",
+            json={"label": "Real rerun", "rule_config": RuleConfig().model_dump()},
+        )
+        self.assertEqual(rerun.status_code, 201)
+        self.assertEqual(rerun.json()["model_version"], "yolo11n+bytetrack")
 
         q = self.client.post(
             f"/api/runs/{rid}/questions",
@@ -107,4 +133,17 @@ class M4Tests(unittest.TestCase):
         ).json()
         self.assertEqual(q["status"], "supported")
         self.assertIn("car", q["answer"].lower())
+
+    def test_video_job_cleans_uploaded_file_on_probe_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old_dir = video_pipeline.UPLOAD_DIR
+            self.addCleanup(setattr, video_pipeline, "UPLOAD_DIR", old_dir)
+            video_pipeline.UPLOAD_DIR = Path(tmp).resolve()
+            bad_mp4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x00\x00CORRUPT"
+            _id, saved_path, name = video_pipeline.validate_and_save_upload("corrupt.mp4", bad_mp4)
+            job = video_pipeline.VideoJob(id=_id, owner_hash="h", original_name=name, file_path=saved_path, fps=1)
+            self.assertTrue(saved_path.exists())
+            video_pipeline._run_job(job)
+            self.assertEqual(job.status, "failed")
+            self.assertFalse(saved_path.exists())
 

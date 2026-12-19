@@ -355,13 +355,29 @@ def step_temporal_engine(
 
     # 4. Restricted zone entry (requires persistence_frames consecutive valid inside frames)
     is_restricted = bool(zone_obj and zone_obj.kind == "restricted")
+    restricted_zone_ids = {z.id for z in zones if z.kind == "restricted"}
+    person_det_in_restricted = [
+        d for d in (f.detections or [])
+        if d.object == "person" and d.zone in restricted_zone_ids
+    ]
     if cfg.enable_restricted_zone:
         r_ep: dict[str, Any] = dict(mem.get("restricted_ep") or {})
-        inside_person = is_restricted and f.object == "person"
+        inside_person = (
+            bool(person_det_in_restricted)
+            if f.detections
+            else (is_restricted and f.object == "person")
+        )
+        active_rz_id = person_det_in_restricted[0].zone if person_det_in_restricted else f.zone
+        active_rz_obj = zone_lookup(zones, active_rz_id) or zone_obj
+        active_rz_tid = (
+            person_det_in_restricted[0].raw_id
+            if person_det_in_restricted and person_det_in_restricted[0].raw_id is not None
+            else f.raw_id
+        )
         if inside_person:
             if not r_ep:
                 r_ep = {
-                    "zone": f.zone,
+                    "zone": active_rz_id,
                     "start": f.seq,
                     "last": f.seq,
                     "streak": 1,
@@ -370,8 +386,8 @@ def step_temporal_engine(
                     "alerted": False,
                     "alert_seq": None,
                     "gaps": 0,
-                    "raw_ids": [f.raw_id] if f.raw_id is not None else [],
-                    "episode_key": f"restricted_zone:{f.zone}:{f.seq}",
+                    "raw_ids": [active_rz_tid] if active_rz_tid is not None else [],
+                    "episode_key": f"restricted_zone:{active_rz_id}:{f.seq}",
                 }
             else:
                 if f.seq == r_ep["last"] + 1:
@@ -379,15 +395,15 @@ def step_temporal_engine(
                 r_ep["last"] = f.seq
                 r_ep["streak"] += 1
                 r_ep["outside_streak"] = 0
-                if f.raw_id is not None and f.raw_id not in r_ep["raw_ids"]:
-                    r_ep["raw_ids"].append(f.raw_id)
+                if active_rz_tid is not None and active_rz_tid not in r_ep["raw_ids"]:
+                    r_ep["raw_ids"].append(active_rz_tid)
 
             if r_ep["streak"] >= cfg.persistence_frames and (not r_ep["alerted"] or not dedup):
                 r_ep["alerted"] = True
                 r_ep["alert_seq"] = f.seq
-                key = r_ep["episode_key"] if dedup else f"restricted_zone:{f.zone}:f{f.seq}"
+                key = r_ep["episode_key"] if dedup else f"restricted_zone:{active_rz_id}:f{f.seq}"
                 risk = score_incident(
-                    "restricted_zone", zone_obj, after_hours_flag,
+                    "restricted_zone", active_rz_obj, after_hours_flag,
                     r_ep["observed_ms"], prior_incidents_count,
                     len(set(r_ep["raw_ids"])) > 1,
                 )
@@ -395,14 +411,14 @@ def step_temporal_engine(
                     action="open_incident",
                     rule_id="restricted_zone",
                     episode_key=key,
-                    zone=f.zone,
+                    zone=active_rz_id,
                     start_seq=r_ep["start"],
                     alert_seq=f.seq,
                     end_seq=None,
                     observed_ms=r_ep["observed_ms"],
                     gap_count=r_ep["gaps"],
                     track_id=r_ep["raw_ids"][-1] if r_ep["raw_ids"] else None,
-                    title=f"Restricted zone entry: {zone_obj.name if zone_obj else f.zone}",
+                    title=f"Restricted zone entry: {active_rz_obj.name if active_rz_obj else active_rz_id}",
                     summary=f"Confirmed person inside restricted zone ({r_ep['streak']} consecutive samples).",
                     uncertainty=_uncertainty_note(r_ep["raw_ids"], r_ep["gaps"], after_hours_flag, time_note),
                     risk=risk,
@@ -464,23 +480,37 @@ def step_temporal_engine(
         mem["restricted_ep"] = r_ep
 
     # 5. Vehicle intrusion (vehicle in restricted zone, or after-hours anywhere non-empty)
+    # Scope zone per detection when `detections[]` is present to prevent cross-object zone bleed!
+    vehicle_dets = [d for d in (f.detections or []) if d.object in {"car", "truck", "motorcycle", "bus"}]
+    restricted_veh_dets = [d for d in vehicle_dets if d.zone in restricted_zone_ids]
     vehicles = frame_vehicles(f)
     if cfg.enable_vehicle_intrusion:
         v_ep: dict[str, Any] = dict(mem.get("vehicle_ep") or {})
-        intrusion = bool(vehicles) and (is_restricted or after_hours_flag is True)
+        if f.detections:
+            intrusion = bool(restricted_veh_dets) or (bool(vehicle_dets) and after_hours_flag is True)
+            chosen = restricted_veh_dets[0] if restricted_veh_dets else (vehicle_dets[0] if vehicle_dets else None)
+            v_zone = chosen.zone if chosen else f.zone
+            v_name = chosen.object if chosen else "vehicle"
+            v_tid = chosen.raw_id if chosen else f.raw_id
+        else:
+            intrusion = bool(vehicles) and (is_restricted or after_hours_flag is True)
+            v_zone = f.zone
+            v_name = vehicles[0] if vehicles else "vehicle"
+            v_tid = f.raw_id
+        v_zone_obj = zone_lookup(zones, v_zone) or zone_obj
         if intrusion:
             if not v_ep:
                 v_ep = {
-                    "zone": f.zone,
+                    "zone": v_zone,
                     "start": f.seq,
                     "last": f.seq,
                     "streak": 1,
                     "observed_ms": 0,
                     "alerted": False,
                     "alert_seq": None,
-                    "vehicle": vehicles[0],
-                    "track_id": f.raw_id,
-                    "episode_key": f"vehicle_intrusion:{f.zone}:{f.seq}",
+                    "vehicle": v_name,
+                    "track_id": v_tid,
+                    "episode_key": f"vehicle_intrusion:{v_zone}:{f.seq}",
                 }
             else:
                 if f.seq == v_ep["last"] + 1:
@@ -490,28 +520,28 @@ def step_temporal_engine(
             if v_ep["streak"] >= cfg.persistence_frames and (not v_ep["alerted"] or not dedup):
                 v_ep["alerted"] = True
                 v_ep["alert_seq"] = f.seq
-                key = v_ep["episode_key"] if dedup else f"vehicle_intrusion:{f.zone}:f{f.seq}"
+                key = v_ep["episode_key"] if dedup else f"vehicle_intrusion:{v_zone}:f{f.seq}"
                 risk = score_incident(
-                    "vehicle_intrusion", zone_obj, after_hours_flag,
+                    "vehicle_intrusion", v_zone_obj, after_hours_flag,
                     v_ep["observed_ms"], prior_incidents_count,
                 )
                 actions.append(EpisodeAction(
                     action="open_incident",
                     rule_id="vehicle_intrusion",
                     episode_key=key,
-                    zone=f.zone,
+                    zone=v_zone,
                     start_seq=v_ep["start"],
                     alert_seq=f.seq,
                     end_seq=None,
                     observed_ms=v_ep["observed_ms"],
                     gap_count=0,
-                    track_id=f.raw_id,
-                    title=f"Vehicle intrusion ({vehicles[0]}) in {zone_obj.name if zone_obj else f.zone}",
+                    track_id=v_tid,
+                    title=f"Vehicle intrusion ({v_name}) in {v_zone_obj.name if v_zone_obj else v_zone}",
                     summary=(
-                        f"Unauthorized {vehicles[0]} detected "
+                        f"Unauthorized {v_name} detected "
                         f"({'after-hours' if after_hours_flag else 'restricted zone'})."
                     ),
-                    uncertainty=_uncertainty_note([f.raw_id] if f.raw_id is not None else [], 0, after_hours_flag, time_note),
+                    uncertainty=_uncertainty_note([v_tid] if v_tid is not None else [], 0, after_hours_flag, time_note),
                     risk=risk,
                     details={"vehicles": vehicles, "local_time": time_note},
                 ))
@@ -802,6 +832,10 @@ def step_temporal_engine(
                 ))
             s_ep = {}
         mem["signal_ep"] = s_ep
+
+    # Avoid closing mismatched episode keys when running in non-deduplicated per-frame mode
+    if not dedup:
+        actions = [a for a in actions if a.action != "end_incident"]
 
     # Keep short-term memory summary metadata handy for UI / AI Investigator
     mem["last_seq"] = f.seq

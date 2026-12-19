@@ -194,6 +194,7 @@ export interface RunSnapshot {
   status: MissionStatus;
   engine_version: string;
   model_version: string;
+  video_url?: string | null;
   config_hash: string;
   rule_config: RuleConfig;
   zones: ZoneConfig[];
@@ -224,6 +225,8 @@ export interface HealthStatus {
   ai_provider: {
     name: string;
     configured: boolean;
+    model?: string;
+    circuit_breaker?: string;
     status: string;
   };
   video_pipeline: {

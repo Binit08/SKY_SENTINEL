@@ -117,44 +117,74 @@ def get_object_history(
     object_class: str,
     zone: str | None = None,
 ) -> dict[str, Any]:
+    """Return sighting intervals and provisional raw track IDs across BOTH primary
+    frame summaries and secondary multi-object entries inside `detections[]`."""
     service.get_run_row(con, run_id, owner_hash)
-    sql = "SELECT seq, pts_us, zone, data_json FROM run_frames WHERE run_id=? AND object=?"
-    args: list[Any] = [run_id, object_class]
-    if zone:
-        sql += " AND zone=?"
-        args.append(zone)
-    rows = con.execute(sql + " ORDER BY seq", args).fetchall()
-    if not rows:
+    all_rows = con.execute(
+        "SELECT seq, pts_us, object, zone, data_json FROM run_frames WHERE run_id=? ORDER BY seq",
+        (run_id,),
+    ).fetchall()
+    matched: list[tuple[int, str, list[int]]] = []
+    for r in all_rows:
+        seq = int(r["seq"])
+        data = json.loads(r["data_json"])
+        dets = data.get("detections")
+        hit_zones: list[str] = []
+        hit_ids: list[int] = []
+        if dets:
+            for d in dets:
+                if d.get("object") == object_class:
+                    dz = str(d.get("zone") or r["zone"])
+                    if zone is None or dz == zone:
+                        if dz not in hit_zones:
+                            hit_zones.append(dz)
+                        if d.get("raw_id") is not None and int(d["raw_id"]) not in hit_ids:
+                            hit_ids.append(int(d["raw_id"]))
+        if not hit_zones and r["object"] == object_class:
+            rz = str(r["zone"])
+            if zone is None or rz == zone:
+                hit_zones.append(rz)
+                if data.get("raw_id") is not None:
+                    hit_ids.append(int(data["raw_id"]))
+        if hit_zones:
+            matched.append((seq, hit_zones[0], hit_ids))
+
+    if not matched:
         return {
             "run_id": run_id,
             "object": object_class,
+            "zone_filter": zone,
             "total_frames": 0,
             "intervals": [],
             "raw_ids_seen": [],
-            "note": f"No observed frames containing '{object_class}' in this run.",
+            "note": (
+                f"No observed frames containing '{object_class}'"
+                + (f" in zone '{zone}'" if zone else "")
+                + " in this run."
+            ),
         }
     intervals: list[dict[str, Any]] = []
     raw_ids: list[int] = []
-    cur_start = cur_end = int(rows[0]["seq"])
-    cur_zone = rows[0]["zone"]
-    for r in rows:
-        seq = int(r["seq"])
-        data = json.loads(r["data_json"])
-        if data.get("raw_id") is not None and data["raw_id"] not in raw_ids:
-            raw_ids.append(int(data["raw_id"]))
-        if seq == cur_end + 1 and r["zone"] == cur_zone:
+    cur_start = cur_end = matched[0][0]
+    cur_zone = matched[0][1]
+    for seq, m_zone, m_ids in matched:
+        for mid in m_ids:
+            if mid not in raw_ids:
+                raw_ids.append(mid)
+        if seq == cur_end + 1 and m_zone == cur_zone:
             cur_end = seq
-        elif seq != cur_start:
+        elif seq != cur_start or m_zone != cur_zone:
             intervals.append({"start_seq": cur_start, "end_seq": cur_end, "zone": cur_zone})
             cur_start = cur_end = seq
-            cur_zone = r["zone"]
+            cur_zone = m_zone
     intervals.append({"start_seq": cur_start, "end_seq": cur_end, "zone": cur_zone})
     return {
         "run_id": run_id,
         "object": object_class,
-        "total_frames": len(rows),
-        "first_seq": int(rows[0]["seq"]),
-        "last_seq": int(rows[-1]["seq"]),
+        "zone_filter": zone,
+        "total_frames": len(matched),
+        "first_seq": matched[0][0],
+        "last_seq": matched[-1][0],
         "intervals": intervals,
         "raw_ids_seen": raw_ids,
         "uncertainty": (
@@ -218,16 +248,32 @@ def get_zone_activity(
     start_ms: int = 0,
     end_ms: int = 3_601_000,
 ) -> dict[str, Any]:
+    """Summarize frame coverage and object counts (including secondary detections[]) for a zone."""
     service.get_run_row(con, run_id, owner_hash)
     rows = con.execute(
-        """SELECT object, COUNT(*) AS cnt FROM run_frames
-           WHERE run_id=? AND zone=? AND pts_ms>=? AND pts_ms<?
-           GROUP BY object ORDER BY cnt DESC""",
-        (run_id, zone, max(0, int(start_ms)), max(1, int(end_ms))),
+        """SELECT object, zone, data_json FROM run_frames
+           WHERE run_id=? AND pts_ms>=? AND pts_ms<?
+           ORDER BY seq""",
+        (run_id, max(0, int(start_ms)), max(1, int(end_ms))),
     ).fetchall()
-    by_object = {r["object"]: int(r["cnt"]) for r in rows}
-    total = sum(by_object.values())
-    unknown = by_object.get("unknown", 0)
+    by_object: dict[str, int] = {}
+    total = 0
+    unknown = 0
+    for r in rows:
+        data = json.loads(r["data_json"])
+        dets = data.get("detections")
+        zone_dets = [d for d in (dets or []) if str(d.get("zone") or r["zone"]) == zone]
+        if zone_dets:
+            total += 1
+            seen_classes = {str(d["object"]) for d in zone_dets}
+            for cls in seen_classes:
+                by_object[cls] = by_object.get(cls, 0) + 1
+        elif r["zone"] == zone:
+            total += 1
+            obj = str(r["object"])
+            by_object[obj] = by_object.get(obj, 0) + 1
+            if obj == "unknown":
+                unknown += 1
     ev_cnt = con.execute(
         "SELECT COUNT(*) FROM events WHERE run_id=? AND zone=? AND start_pts_us>=? AND start_pts_us<?",
         (run_id, zone, max(0, int(start_ms)) * 1000, max(1, int(end_ms)) * 1000),

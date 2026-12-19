@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import secrets
+import shutil
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -182,7 +183,7 @@ def create_app() -> FastAPI:
             "engine_version": ENGINE_VERSION,
             "ai_provider": gemini_client.provider_status(),
             "video_pipeline": {
-                "status": "ready" if __import__("shutil").which("ffmpeg") else "ffmpeg_missing",
+                "status": "ready" if shutil.which("ffmpeg") else "ffmpeg_missing",
                 "yolo_available": video_pipeline.has_yolo_runtime(),
                 "note": (
                     "FFmpeg frame extraction active."

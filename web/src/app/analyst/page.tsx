@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Bot, Send, ShieldAlert, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { skyApi } from "@/lib/api";
+import { extractCitationSeq, skyApi } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 import type { AnalystAnswer } from "@/lib/types";
 
@@ -152,7 +152,7 @@ export default function AnalystPage() {
                     </div>
                   </div>
 
-                  <p className="text-sm text-[#cbd5e1] leading-relaxed flex items-start gap-2">
+                  <p className="text-sm text-[#cbd5e1] leading-relaxed whitespace-pre-line flex items-start gap-2">
                     {item.status === "insufficient_evidence" && (
                       <ShieldAlert className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
                     )}
@@ -161,17 +161,20 @@ export default function AnalystPage() {
 
                   {item.citations.length > 0 && (
                     <div className="space-y-1">
-                      <div className="text-[10px] mono uppercase text-[#64748b]">Verified Citations</div>
+                      <div className="text-[10px] mono uppercase text-[#94a3b8]">Verified Citations (click to jump to Replay)</div>
                       <div className="flex flex-wrap gap-1.5">
-                        {item.citations.map((cite) => (
-                          <Link
-                            key={cite}
-                            href="/incidents"
-                            className="mono text-[10px] px-2 py-1 rounded bg-[#0b121b] border border-cyan-500/30 text-[#22d3ee] hover:border-cyan-400"
-                          >
-                            {cite}
-                          </Link>
-                        ))}
+                        {item.citations.map((cite) => {
+                          const targetSeq = extractCitationSeq(cite);
+                          return (
+                            <Link
+                              key={cite}
+                              href={targetSeq !== null ? `/replay?seq=${targetSeq}` : "/incidents"}
+                              className="mono text-[10px] px-2 py-1 rounded bg-[#0b121b] border border-cyan-500/30 text-[#22d3ee] hover:border-cyan-400"
+                            >
+                              {cite}
+                            </Link>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

@@ -3,15 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
 import { fmtSeq, severityClass, skyApi } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
-export default function ReplayPage() {
+function ReplayInner() {
+  const search = useSearchParams();
   const { activeRunId } = useOpsStore();
+  const targetSeqParam = search.get("seq");
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [appliedDeepLink, setAppliedDeepLink] = useState<string | null>(null);
 
   const { data: snap } = useQuery({
     queryKey: ["snapshot", activeRunId],
@@ -24,6 +28,28 @@ export default function ReplayPage() {
     queryFn: () => skyApi.runFrames(activeRunId!, { limit: 500 }),
     enabled: !!activeRunId,
   });
+
+  // Reset cursor when switching runs
+  useEffect(() => {
+    setPlaying(false);
+    setCursor(0);
+    setAppliedDeepLink(null);
+  }, [activeRunId]);
+
+  // Honor ?seq=N citation deep-links once frames are loaded
+  useEffect(() => {
+    if (!targetSeqParam || frames.length === 0) return;
+    const linkKey = `${activeRunId}:${targetSeqParam}`;
+    if (appliedDeepLink === linkKey) return;
+    const wantedSeq = Number(targetSeqParam);
+    if (!Number.isFinite(wantedSeq)) return;
+    const idx = frames.findIndex((f) => f.seq === wantedSeq);
+    if (idx >= 0) {
+      setPlaying(false);
+      setCursor(idx);
+      setAppliedDeepLink(linkKey);
+    }
+  }, [targetSeqParam, frames, activeRunId, appliedDeepLink]);
 
   const maxIdx = Math.max(0, frames.length - 1);
 
@@ -63,17 +89,38 @@ export default function ReplayPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Mission Replay</h1>
         <p className="text-sm text-[#94a3b8] mt-1">
-          Frame-by-frame evidence scrubbing locked to original frozen zone and rule revisions (<span className="mono">{snap?.config_hash}</span>).
+          Frame-by-frame evidence scrubbing locked to original frozen zone and rule revisions (
+          <span className="mono">{snap?.config_hash}</span>).
         </p>
       </div>
 
       <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-4">
-        <SiteCanvas
-          frame={currentFrame}
-          zones={snap?.zones ?? []}
-          height={370}
-          sourceLabel={snap?.source_type ?? "simulated"}
-        />
+        <div className={`grid gap-4 ${snap?.video_url ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
+          <SiteCanvas
+            frame={currentFrame}
+            zones={snap?.zones ?? []}
+            height={360}
+            sourceLabel={
+              snap?.source_type === "prerecorded"
+                ? `prerecorded · ${snap.model_version}`
+                : snap?.source_type ?? "simulated"
+            }
+          />
+          {snap?.video_url && (
+            <div className="rounded-lg overflow-hidden border border-cyan-500/35 bg-black flex flex-col">
+              <div className="px-3 py-1.5 bg-[#0b121b] border-b border-[#223042] text-[10px] mono text-[#22d3ee]">
+                ANNOTATED SOURCE VIDEO · {snap.model_version}
+              </div>
+              <video
+                src={snap.video_url}
+                controls
+                muted
+                playsInline
+                className="w-full h-[330px] object-contain bg-black"
+              />
+            </div>
+          )}
+        </div>
 
         {/* Transport & Scrubber */}
         <div className="space-y-3">
@@ -124,7 +171,8 @@ export default function ReplayPage() {
               </button>
             </div>
             <div className="mono text-xs text-[#94a3b8]">
-              Frame <span className="text-[#f1f5f9]">{currentFrame?.seq ?? 0}</span> / {frames.length > 0 ? frames[maxIdx].seq : 0} ·{" "}
+              Frame <span className="text-[#f1f5f9]">{currentFrame?.seq ?? 0}</span> /{" "}
+              {frames.length > 0 ? frames[maxIdx].seq : 0} ·{" "}
               <span className="text-[#22d3ee]">{fmtSeq(currentFrame?.seq ?? 0)}</span>
             </div>
           </div>
@@ -139,8 +187,14 @@ export default function ReplayPage() {
               <div className="text-[#f1f5f9]">{currentFrame.description}</div>
               <div className="mono text-[#94a3b8]">
                 object={currentFrame.object} · zone={currentFrame.zone} · track=
-                {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "—"} · alt={currentFrame.altitude_m}m
+                {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "—"} · alt=
+                {currentFrame.altitude_m}m
               </div>
+              {currentFrame.detections && currentFrame.detections.length > 0 && (
+                <div className="mono text-[11px] text-[#2dd4bf]">
+                  detections: {currentFrame.detections.map((d) => `${d.object}${d.raw_id !== null ? `#${d.raw_id}` : ""}@${d.zone}`).join(", ")}
+                </div>
+              )}
               {currentFrame.battery_pct != null && (
                 <div className="mono text-[#94a3b8]">
                   battery={currentFrame.battery_pct.toFixed(1)}% · link=
@@ -187,5 +241,13 @@ export default function ReplayPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ReplayPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-sm text-[#94a3b8]">Loading replay…</div>}>
+      <ReplayInner />
+    </Suspense>
   );
 }

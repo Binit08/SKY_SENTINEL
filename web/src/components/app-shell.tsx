@@ -57,6 +57,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [activeMissionId, missions, setActive]);
 
   const dbConnected = !healthErr && health?.database === "connected";
+  const activeMission = missions?.find((m) => m.active_run_id === activeRunId) ?? missions?.[0];
+  const isPrerecorded = activeMission?.source_type === "prerecorded";
+  const aiStatusLabel = health?.ai_provider?.configured
+    ? health.ai_provider.circuit_breaker === "open"
+      ? "CIRCUIT OPEN"
+      : (health.ai_provider.model ?? "GEMINI").toUpperCase().replace("GEMINI-", "GEM ")
+    : "LOCAL RULES";
 
   return (
     <div className="min-h-screen flex bg-[#080d14] text-[#f1f5f9]">
@@ -106,8 +113,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center justify-between px-2.5 py-2 rounded-md bg-[#101923] border border-[#223042]">
             <span className="text-[#94a3b8]">AI ENGINE</span>
-            <span className="text-[#f59e0b]">
-              {health?.ai_provider?.configured ? "KEY SET (M3)" : "LOCAL RULES"}
+            <span
+              className={
+                health?.ai_provider?.configured && health.ai_provider.circuit_breaker !== "open"
+                  ? "text-[#22d3ee]"
+                  : "text-[#f59e0b]"
+              }
+            >
+              {aiStatusLabel}
             </span>
           </div>
           {activeRunId && (
@@ -124,8 +137,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="h-14 shrink-0 border-b border-[#223042] bg-[#0b121b]/80 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-x-auto">
             <span className="md:hidden text-sm font-semibold text-[#22d3ee]">SkySentinel</span>
-            <span className="mono text-[10px] uppercase tracking-wider px-2 py-1 rounded border border-amber-500/35 bg-amber-500/10 text-amber-300 whitespace-nowrap">
-              Simulated · 1 Hz Server Clock
+            <span
+              className={`mono text-[10px] uppercase tracking-wider px-2 py-1 rounded border whitespace-nowrap ${
+                isPrerecorded
+                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-200"
+                  : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+              }`}
+            >
+              {isPrerecorded
+                ? "Prerecorded · YOLO11n+ByteTrack"
+                : "Simulated · 1 Hz Server Clock"}
             </span>
             <span className="hidden sm:inline mono text-[10px] uppercase tracking-wider px-2 py-1 rounded border border-[#223042] bg-[#101923] text-[#94a3b8]">
               Engine: {health?.engine_version ?? "rules-v2"}

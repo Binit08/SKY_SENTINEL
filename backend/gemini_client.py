@@ -488,6 +488,33 @@ def _run_gemini_tool_agent(
                         return None
                     low = answer_text.lower()
                     status = "insufficient_evidence" if "insufficient evidence" in low else "supported"
+                    est_cost = _estimate_cost(total_in, total_out)
+                    # Record real agent token/cost usage for per-run & daily budget tracking
+                    try:
+                        con.execute(
+                            """INSERT OR IGNORE INTO ai_annotations
+                               (id, run_id, incident_id, input_hash, model_version, prompt_version,
+                                status, finding, recommendation, evidence_ids_json, cost_usd,
+                                input_tokens, output_tokens, created_at_utc)
+                               VALUES (?,?,NULL,?,?,?,?,?,?,?,?,?,?,?)""",
+                            (
+                                f"AGT_{uuid4().hex[:10]}",
+                                run_id,
+                                hashlib.sha256(f"{question}:{uuid4().hex}".encode()).hexdigest()[:16],
+                                model,
+                                f"{PROMPT_VERSION}-agent",
+                                status,
+                                "unknown",
+                                "none",
+                                json.dumps(collected_citations[:3]),
+                                est_cost,
+                                total_in,
+                                total_out,
+                                utc_now_iso(),
+                            ),
+                        )
+                    except sqlite3.Error:
+                        logging.exception("Failed to log agent token usage")
                     return {
                         "run_id": run_id,
                         "question": question,
@@ -505,7 +532,7 @@ def _run_gemini_tool_agent(
                         "tools_used": list(dict.fromkeys(tools_used)),
                         "agent_steps": agent_steps,
                         "coverage_pct": summary["coverage_pct"],
-                        "cost_usd": _estimate_cost(total_in, total_out),
+                        "cost_usd": est_cost,
                         "tokens": {"input": total_in, "output": total_out},
                     }
 

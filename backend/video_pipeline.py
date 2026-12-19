@@ -103,6 +103,16 @@ class VideoJob:
 
 _JOBS: dict[str, VideoJob] = {}
 _JOBS_LOCK = threading.Lock()
+MAX_JOBS_IN_MEMORY = 50
+
+
+def _evict_old_jobs() -> None:
+    """Keep memory bounded by evicting oldest terminal jobs."""
+    if len(_JOBS) <= MAX_JOBS_IN_MEMORY:
+        return
+    terminal = [jid for jid, j in _JOBS.items() if j.status in ("complete", "failed", "cancelled")]
+    while len(_JOBS) > MAX_JOBS_IN_MEMORY and terminal:
+        _JOBS.pop(terminal.pop(0), None)
 
 
 def _probe_duration_s(ffprobe: str, video_path: Path) -> float:
@@ -196,6 +206,10 @@ def _run_job(job: VideoJob) -> None:
         job.status = "failed"
         job.phase = "error"
         job.error = str(exc)[:200]
+    finally:
+        # Always clean uploaded file from disk, even on early probe/validation failures
+        if job.file_path.exists():
+            job.file_path.unlink(missing_ok=True)
 
 
 def enqueue_video_job(owner_hash: str, filename: str, content: bytes, fps: int = 1) -> dict[str, Any]:
@@ -205,6 +219,7 @@ def enqueue_video_job(owner_hash: str, filename: str, content: bytes, fps: int =
     job = VideoJob(id=job_id, owner_hash=owner_hash, original_name=safe_name, file_path=path, fps=fps)
     with _JOBS_LOCK:
         _JOBS[job_id] = job
+        _evict_old_jobs()
     worker = threading.Thread(target=_run_job, args=(job,), name=f"video-{job_id[:6]}", daemon=True)
     worker.start()
     return job.to_dict()

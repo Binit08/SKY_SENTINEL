@@ -229,14 +229,14 @@ export default function MonitoringPage() {
                   : snap?.source_type ?? "simulated"
               }
             />
-            {(snap?.scenario === "outdoor-real-v1" || selectedScenario === "outdoor-real-v1") && (
+            {(snap?.video_url || (!snap && selectedScenario === "outdoor-real-v1")) && (
               <div className="rounded-lg overflow-hidden border border-cyan-500/35 bg-[#080d14]">
                 <div className="px-3 py-1.5 bg-[#0b121b] border-b border-[#223042] flex items-center justify-between text-[10px] mono">
-                  <span className="text-[#22d3ee]">REAL ANNOTATED VIDEO · YOLO11n + BYTETRACK</span>
+                  <span className="text-[#22d3ee]">REAL ANNOTATED VIDEO · {snap?.model_version ?? "YOLO11n + ByteTrack"}</span>
                   <span className="text-[#94a3b8]">intel-iot-devkit/sample-videos</span>
                 </div>
                 <video
-                  src="/demo/outdoor-real-v1.mp4"
+                  src={snap?.video_url ?? "/demo/outdoor-real-v1.mp4"}
                   controls
                   muted
                   loop
