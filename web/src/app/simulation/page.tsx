@@ -22,6 +22,11 @@ export default function SimulationPage() {
     enabled: !!activeMissionId,
   });
 
+  const updateCfg = (patch: Partial<RuleConfig>) => {
+    if (rerunMutation.isError) rerunMutation.reset();
+    setCfg((prev) => ({ ...prev, ...patch }));
+  };
+
   const rerunMutation = useMutation({
     mutationFn: () => skyApi.rerun(activeRunId!, label.trim() || "What-if rerun", cfg, customZones ?? undefined),
     onSuccess: (newSnap) => {
@@ -76,7 +81,10 @@ export default function SimulationPage() {
             <input
               type="text"
               value={label}
-              onChange={(e) => setLabel(e.target.value)}
+              onChange={(e) => {
+                if (rerunMutation.isError) rerunMutation.reset();
+                setLabel(e.target.value);
+              }}
               className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-3"
             />
           </label>
@@ -88,7 +96,7 @@ export default function SimulationPage() {
                 min={2}
                 max={300}
                 value={cfg.gate_occupancy_s}
-                onChange={(e) => setCfg({ ...cfg, gate_occupancy_s: Number(e.target.value) })}
+                onChange={(e) => updateCfg({ gate_occupancy_s: Number(e.target.value) })}
                 className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-2.5 mono"
               />
             </label>
@@ -99,7 +107,7 @@ export default function SimulationPage() {
                 min={2}
                 max={200}
                 value={cfg.crowd_threshold}
-                onChange={(e) => setCfg({ ...cfg, crowd_threshold: Number(e.target.value) })}
+                onChange={(e) => updateCfg({ crowd_threshold: Number(e.target.value) })}
                 className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-2.5 mono"
               />
             </label>
@@ -110,7 +118,7 @@ export default function SimulationPage() {
                 min={5}
                 max={50}
                 value={cfg.low_battery_pct}
-                onChange={(e) => setCfg({ ...cfg, low_battery_pct: Number(e.target.value) })}
+                onChange={(e) => updateCfg({ low_battery_pct: Number(e.target.value) })}
                 className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-2.5 mono"
               />
             </label>
@@ -121,7 +129,7 @@ export default function SimulationPage() {
                 min={1}
                 max={10}
                 value={cfg.persistence_frames}
-                onChange={(e) => setCfg({ ...cfg, persistence_frames: Number(e.target.value) })}
+                onChange={(e) => updateCfg({ persistence_frames: Number(e.target.value) })}
                 className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-2.5 mono"
               />
             </label>
@@ -134,7 +142,7 @@ export default function SimulationPage() {
             <input
               type="checkbox"
               checked={cfg.deduplicate_episodes}
-              onChange={(e) => setCfg({ ...cfg, deduplicate_episodes: e.target.checked })}
+              onChange={(e) => updateCfg({ deduplicate_episodes: e.target.checked })}
               className="accent-[#f05a1f] h-4 w-4 shrink-0"
             />
           </label>

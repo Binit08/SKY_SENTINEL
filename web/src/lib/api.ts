@@ -17,6 +17,26 @@ import type {
   ZoneConfig,
 } from "./types";
 
+const FRIENDLY_FIELDS: Record<string, string> = {
+  gate_occupancy_s: "Gate occupancy wait",
+  loitering_s: "Loitering wait",
+  crowd_threshold: "Crowd alert threshold",
+  low_battery_pct: "Low battery alert",
+  persistence_frames: "Confirm frames",
+  max_gap_frames: "Gap tolerance",
+  after_hours_start_hour: "After-hours start",
+  after_hours_end_hour: "After-hours end",
+  site_timezone: "Site timezone",
+  threshold_s: "Threshold",
+};
+
+function formatFieldLabel(loc: (string | number)[] | undefined): string {
+  if (!Array.isArray(loc)) return "";
+  const key = [...loc].reverse().find((p) => typeof p === "string" && p !== "body" && p !== "query" && p !== "rule_config");
+  if (typeof key !== "string") return "";
+  return FRIENDLY_FIELDS[key] ?? key.replace(/_/g, " ");
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -38,10 +58,9 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
       } else if (Array.isArray(data.detail) && data.detail.length > 0) {
         detail = data.detail
           .map((item) => {
-            const field = Array.isArray(item.loc)
-              ? item.loc.filter((p) => p !== "body" && p !== "query").join(".")
-              : "";
-            return field ? `${field}: ${item.msg ?? "invalid value"}` : (item.msg ?? "Invalid value");
+            const label = formatFieldLabel(item.loc);
+            const msg = (item.msg ?? "invalid value").replace(/^Input should be /, "Must be ");
+            return label ? `${label}: ${msg}` : msg;
           })
           .join(" · ");
       }

@@ -25,6 +25,7 @@ export default function MonitoringPage() {
   const [objectFilter, setObjectFilter] = useState("");
   const [inspectedSeq, setInspectedSeq] = useState<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lastSyncedCursorRef = useRef<number>(-1);
   const [uploadFps, setUploadFps] = useState<1 | 3 | 5>(1);
   const [uploadJobId, setUploadJobId] = useState<string | null>(null);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
@@ -175,8 +176,22 @@ export default function MonitoringPage() {
     onSuccess: (data) => {
       if (actionIsResume(data.status)) setInspectedSeq(null);
       qc.setQueryData(["snapshot", data.run_id], data);
+      qc.invalidateQueries({ queryKey: ["frames", data.run_id] });
+      qc.invalidateQueries({ queryKey: ["frames-all", data.run_id] });
     },
   });
+
+  // Keep the committed frame index aligned with the snapshot cursor across pause/complete boundaries (once per cursor step)
+  useEffect(() => {
+    if (!activeRunId || snap?.cursor == null || snap.cursor < 0) return;
+    if (lastSyncedCursorRef.current === snap.cursor) return;
+    lastSyncedCursorRef.current = snap.cursor;
+    const latestIndexed = allFrames.reduce((m, f) => (f.seq > m ? f.seq : m), -1);
+    if (latestIndexed < snap.cursor) {
+      qc.invalidateQueries({ queryKey: ["frames", activeRunId] });
+      qc.invalidateQueries({ queryKey: ["frames-all", activeRunId] });
+    }
+  }, [activeRunId, snap?.cursor, snap?.status, allFrames, qc]);
 
   const actionIsResume = (st: string) => st === "running";
 

@@ -1,4 +1,4 @@
-# SkySentinel AI — FlytBase Agentic AI Engineer Assignment Report
+# SkySentinel — FlytBase Agentic AI Engineer Assignment Report
 
 > **Export Tip:** Open this Markdown file in Notion, Google Docs, or VS Code Markdown PDF to share as a public Google Drive PDF link alongside the deployed URL and voiced walkthrough video.
 
@@ -7,12 +7,12 @@
 ## 1. Feature Specification
 
 ### Value to a Property Owner
-A docked security drone produces continuous video and telemetry, but raw per-frame detections flood operators with duplicate alerts and miss temporal context (e.g., a person pausing behind a pillar, tracker ID switches, or brief feed dropouts). **SkySentinel AI** converts noisy streams into **evidence-backed, deduplicated security episodes** with explainable risk scores, concrete operator recommendations, and auditable frame citations — while refusing to hallucinate unsupported claims like personal identity or intent.
+A docked security drone produces continuous video and telemetry, but raw per-frame detections flood operators with duplicate alerts and miss temporal context (e.g., a person pausing behind a pillar, tracker ID switches, or brief feed dropouts). **SkySentinel** converts noisy streams into **evidence-backed, deduplicated security episodes** with explainable risk scores, concrete operator recommendations, and auditable frame citations — while refusing to hallucinate unsupported claims like personal identity or intent.
 
 ### Core Requirements
-1. **Continuous Telemetry & Video Observation Ingestion:** Process 1 Hz simulated patrols (`north-gate-v1`, `night-yard-v1`) and bounded uploaded clips (`.mp4/.mov/.webm/.mkv` via FFmpeg PTS extraction), explicitly labeling `simulated` vs. `runtime` data.
+1. **Continuous Telemetry & Video Observation Ingestion:** Process 1 frame/second simulated patrols (`north-gate-v1`, `night-yard-v1`), a prerecorded outdoor video run processed with **YOLO11n + ByteTrack** (`outdoor-real-v1`, 54 s, 12 FPS tracking → 1 frame/s index), and bounded live video uploads (`.mp4/.mov/.webm/.mkv` via FFmpeg PTS extraction + real YOLO11n + ByteTrack when installed, honest index-only fallback on slim cloud builds).
 2. **Temporal Reasoning & Deterministic Security Alerts:** Maintain context across track-ID switches and brief visibility gaps; fire explainable rules (`gate_occupancy`, `loitering`, `restricted_zone`, `after_hours`, `vehicle_intrusion`, `crowd_formation`, `low_battery`, `signal_loss`) with 100-pt risk scoring and zero reliance on external LLM uptime.
-3. **Frame-by-Frame Indexing, Search & Grounded Investigation:** Persist every frame with integer media timestamps (`pts_us`), queryable by object, zone, or time range, and expose 10 read-only SQL tools for follow-up Q&A with exact `[run=… | event=… | frames=… | t=…]` citations.
+3. **Frame-by-Frame Indexing, Search & Grounded Investigation:** Persist every sampled frame with integer media timestamps (`pts_us`), queryable by object, zone, or time range, and expose 10 read-only SQL tools to a **native Gemini 2.5 Flash function-calling agent** (with deterministic SQL fallback) returning exact `[run=… | event=… | frames=… | t=…]` citations.
 
 ---
 
@@ -39,8 +39,8 @@ flowchart LR
 - **Single integer media timebase:** `pts_us` / `pts_ms` persisted per frame; no mixing of wall clock and frame number.
 - **Frozen run configs:** Every analysis run stores `config_hash`, ruleset, and zone polygons so historical replay never shifts when thresholds change.
 - **Episode deduplication vs. identity:** Zone occupancy tolerates up to 2 unknown frames (zero time credit) and survives raw tracker ID switches (`7 → 24`, `41 → 58`), while explicitly flagging uncertainty instead of claiming persistent identity.
-- **Hard failure isolation:** Critical alerts run deterministically offline. Optional Gemini enrichment has a `4.0 s` timeout, zero retries, circuit breaker (3 failures → 60 s cooldown), strict JSON schema validator verifying `evidence_ids`, `$0.02`/run cost cap, and caching in `ai_annotations`.
-- **Session isolation & concurrency:** Every API read/write checks opaque `HttpOnly; SameSite=Strict` cookie or `Authorization: Bearer` hash. Incident lifecycle (`open → acknowledged → escalated → closed`) enforces `If-Match` (`412` on stale version), `Idempotency-Key` (`409` on mismatch), and append-only `incident_audit`.
+- **Hard failure isolation & OWASP hardening:** Critical alerts run deterministically offline. Native Gemini 2.5 Flash tool calling uses strict enum/integer argument allow-lists, up to 4 tool steps, `20 s` timeout, circuit breaker (3 failures → 60 s cooldown), strict JSON validation on annotations, `$0.02`/run cost cap, per-session sliding-window rate limits (`429`), and caching in `ai_annotations`. Raw internal exception strings are never returned to clients.
+- **Session isolation & concurrency:** Every API read/write (including streamed uploaded video `GET /api/jobs/{id}/video`) checks opaque `HttpOnly; SameSite=Strict` cookie or `Authorization: Bearer` hash. Incident status changes (`open → acknowledged → escalated → closed`) enforce `If-Match` (`412` on stale revision), `Idempotency-Key` (`409` on mismatch), and append-only `incident_audit`.
 
 ---
 
@@ -64,15 +64,18 @@ flowchart LR
 
 ## 5. Testing Strategy & Results
 
-Automated test suite: **28 passing tests** (`.venv/bin/python -m unittest test_app test_v2 test_m3 test_m4 -v`, **0.922s**):
+Automated test suite: **34 passing tests** (`.venv/bin/python -m unittest test_app test_v2 test_m3 test_m4`, ~**2.1 s**):
 - **Starter & Concurrency (`test_app.py`, 13 tests):** Manual & server-owned patrols, ID switch (`7 → 24`), 1 s gap pause, 3 s long loss closing at last sighting, conflicting replay (`409`), out-of-order rejection, atomic DB rollback via injected SQLite trigger, concurrent client isolation, pause/resume without accruing dwell, restart recovery.
-- **v2 Rules, Lifecycle & Security (`test_v2.py`, 9 tests):** Midnight timezone wrap & disabled-when-anchor-missing, 100-pt risk scoring bounds & exact citation regex, `night-yard-v1` firing all 6 overnight rules (`vehicle_intrusion`, `restricted_zone`, `after_hours`, `crowd_formation`, `low_battery`, `signal_loss`), loitering threshold, `If-Match` `412`, `Idempotency-Key` replay/conflict, terminal `closed` state, append-only audit trail, Simulation Lab rerun without mutating original run, Bearer/cookie cross-session isolation, strict CSP (no `unsafe-inline`), v1 → v2 SQLite migration.
-- **AI Guardrails (`test_m3.py`, 3 tests):** Control-char sanitization, strict JSON validator rejecting fabricated `evidence_ids` & extra keys, circuit breaker trip/reset, all 10 tools, `insufficient_evidence` refusal on speculative identity/intent queries, annotation fallback & caching.
-- **Benchmarks & Upload Security (`test_m4.py`, 3 tests):** Real benchmark artifact integrity, rejection of invalid extensions (`.exe`), empty files, spoofed magic bytes, invalid FPS, path-traversal stripping (`../../etc/clip.mp4 → clip.mp4`), job isolation, and cancel.
+- **v2 Rules, Lifecycle & Security (`test_v2.py`):** Midnight timezone wrap & disabled-when-anchor-missing, 100-pt risk scoring bounds & exact citation regex, `night-yard-v1` firing all overnight rules (`vehicle_intrusion`, `restricted_zone`, `after_hours`, `crowd_formation`, `low_battery`, `signal_loss`), `low_battery` recovery episode closure, concurrent 4-thread `If-Match` race (`1×200, 3×412`), `Idempotency-Key` replay/conflict, terminal `closed` state, append-only audit trail, Simulation rerun without mutating original run, Bearer/cookie cross-session isolation, strict CSP (no `unsafe-inline`), v1 → v2 SQLite migration.
+- **AI Guardrails & Agent (`test_m3.py`):** Control-char sanitization, strict JSON validator rejecting fabricated `evidence_ids` & extra keys, circuit breaker trip/reset, all 10 SQL tools, native Gemini function-calling loop (`gemini_agent`), tool-arg allow-list blocking malformed LLM arguments, `insufficient_evidence` refusal on speculative identity/intent queries, annotation fallback & caching.
+- **Benchmarks, Real CV & Upload Security (`test_m4.py`):** Real benchmark artifact integrity, `outdoor-real-v1` end-to-end YOLO11n+ByteTrack regression checks, rejection of invalid extensions (`.exe`), empty files, spoofed magic bytes, invalid FPS, path-traversal stripping (`../../etc/clip.mp4 → clip.mp4`), job isolation, and cancel.
 
 **Real engineering bugs caught & fixed:**
-1. During M1, `test_night_yard_triggers_all_expected_rules_and_telemetry` caught that `end_incident()` updated `end_seq` and `observed_ms` without updating accumulated `uncertainty_notes` and finalized risk scores (missing the ID switch `41 → 58` and gap at frame 14 that happened *after* the incident opened). Fixed in `backend/service.py`.
-2. During real video processing on `person-bicycle-car-detection.mp4` (54 s, 12 FPS, 768×432), running **ByteTrack directly on 1 FPS subsampled frames yielded 0 confirmed detections** because ByteTrack requires consecutive frames for Kalman motion association and track confirmation. Switching to **native 12 FPS tracking + 1 Hz snapshot indexing** immediately recovered **30 real detections across 20 active frames** (`17 person`, `8 car`, `4 bicycle`, `1 motorcycle`), including persistent track `#1` crossing into the restricted yard (`4–5 s`) and multi-object scenes (`car + bicycle + person` at `47–49 s`).
+1. **Incomplete `end_incident()` metadata (`backend/service.py`):** `test_night_yard_triggers_all_expected_rules_and_telemetry` caught that `end_incident()` updated `end_seq` and `observed_ms` without updating accumulated `uncertainty_notes` and finalized risk scores (missing the ID switch `41 → 58` and gap at frame 14). Fixed across all rules.
+2. **Self-counted `prior_incidents_count` on episode close (`backend/temporal.py`):** Fixed across all 8 rules (`max(0, prior_incidents_count - 1)`) so closing an incident does not count itself as a prior incident and skew risk scores (`56 vs 61`).
+3. **ByteTrack at 1 FPS yielded 0 detections (`scripts/process_video_yolo.py`):** ByteTrack requires consecutive frames for Kalman association. Switching to **native 12 FPS tracking + 1 frame/s snapshot indexing** recovered **30 real detections across 20 active frames** (`17 person`, `8 car`, `4 bicycle`, `1 motorcycle`) on `person-bicycle-car-detection.mp4`.
+4. **Cross-object zone bleed (`backend/temporal.py`):** On `outdoor-real-v1` frames 47–48, `car #33` was in `gate`/`perimeter` while `bicycle #35` was in `yard`, causing a false `vehicle_intrusion` in `yard`. Scoped zone evaluation per detection in `detections[]`.
+5. **UI/UX audit fixes:** Two-way `<video>` ↔ overlay/timeline sync on both `/replay` and `/monitoring`, safe React Markdown rendering in `/analyst`, friendly validation messages that clear immediately on edit, pause-boundary frame-index sync, instant navigation progress indicator, higher-contrast labels, and honest source/coverage wording (`Online` vs. `Live`, `event records` vs. fired alerts, `1 frame per second`).
 
 ---
 
@@ -94,11 +97,11 @@ Generated reproducibly via `.venv/bin/python -m evals.run_benchmarks` → `evals
 ---
 
 ## 7. Example Output & Recommendations
-- **One-sentence summary (`night-yard-v1`):** *"Over 40 indexed second(s) in night-yard-v1 (simulated), SkySentinel raised 7 deduplicated incident(s) — vehicle intrusion (1), after hours (2), restricted zone (1), crowd formation (1), low battery (1), signal loss (1) — peaking at risk 91/100 (critical) across 87.5% confirmed visibility (5 unknown gap frame(s))."*
+- **One-sentence summary (`outdoor-real-v1`):** *"In outdoor-real-v1, one restricted-yard incident (restricted zone) was recorded with a peak risk score of 61/100 (high), and all 54 sampled seconds were available."*
 - **Grounded alert & recommendation:**
   - *Restricted zone entry: Restricted Yard* — citation `[run=R_... | event=E_... | frames=8–9 | t=00:00:08.000–00:00:09.000]`
   - Uncertainty: *"Raw track ID changed (41 -> 58); continuity is zone occupancy, not confirmed identity. 1 unknown/missing frame(s) during episode received zero time credit."*
-  - Recommendation: *"Verify access clearance for yard immediately and dispatch on-site check if unscheduled. Note: verify manually due to tracking/visibility uncertainty."*
+  - Recommendation: *"Check whether entry into yard was authorized; send an on-site team if it was unscheduled. Note: verify manually due to tracking/visibility uncertainty."*
 - **Speculative refusal (`/analyst`):** Asking *"Who is the person and what is their intent?"* returns `insufficient_evidence` instead of guessing.
 
 ---
@@ -107,14 +110,14 @@ Generated reproducibly via `.venv/bin/python -m evals.run_benchmarks` → `evals
 I directed development incrementally using Antigravity/AI coding agents with an architecture-first contract (`ARCHITECTURE.md`):
 1. **Started from a baseline contract & tests:** Audited the 13-test starter repo first, flagged real mismatches (e.g., `index.html` was still browser-driven instead of calling server-owned endpoints, and no local `.git` existed yet), and committed the baseline before refactoring.
 2. **Enforced strict invariants in prompts:** Demanded atomic transactions, `run_id` scoping, exact citation format, `If-Match` optimistic locking, zero fabricated benchmarks, and deterministic fallbacks without `GEMINI_API_KEY`.
-3. **Caught & fixed real issues through testing:** Used automated tests to catch the missing post-open uncertainty update in `end_incident()`, missing `python-multipart` (replaced with streaming raw-byte upload validation), and Next.js cookie proxying (solved via `next.config.ts` same-origin rewrites).
-4. **Milestone commits:** `22bd2a1` (baseline) → `c3abcf5` (M1 backend) → `5862674` (M2 Next.js UI) → `3d103cf` (M3 AI tools & `/analyst`) → `db53daf` (M4 Simulation Lab, benchmarks, FFmpeg pipeline) → final submission polish.
+3. **Caught & fixed real issues through testing & user reviews:** Used automated tests and hands-on UI reviews to catch the missing post-open uncertainty update in `end_incident()`, self-counted `prior_incidents_count`, ByteTrack 1 FPS drop-out, per-detection zone bleed, two-way video desync, stale validation errors, and misleading copy.
+4. **Milestone commits:** `22bd2a1` (baseline) → `c3abcf5` (M1) → `5862674` (M2) → `3d103cf` (M3) → `db53daf` (M4) → `d352203` (M5) → `72b5233` (YOLO11n+ByteTrack) → `ea830d5` (native Gemini agent) → `15a0c4b`/`a3c0a36`/`f95644a` (audits) → `8ecbb13` (OWASP) → `c74b72e` (UI redesign) → `2f0a92b` (live video upload) → `f07cb87`/`a85d9d2`/`81496b5` (review & copy fixes).
 
 ---
 
-## 9. Scaling Roadmap & Next Steps
-1. **Production database:** Switch SQLite adapter to Supabase PostgreSQL (`backend/postgres_schema.sql`) via TLS session pooler (`pool_size=3, max_overflow=1`) + Alembic migrations.
-2. **Isolated vision worker:** Run YOLO11n + ByteTrack in a dedicated GPU/CPU worker process claiming jobs with `FOR UPDATE SKIP LOCKED`, bounded 2-sample decode queue, and `<70%` peak RSS budget — keeping PyTorch out of the web API container.
-3. **Live streaming & semantic retrieval:** Add cursor-backed WSS (`/runs/{id}/stream?after=`) and optional `pgvector` embeddings strictly scoped per authorized `run_id`.
-4. **Multi-drone & field evaluation:** Tune tracklet IoU/gap thresholds against real labeled drone footage rather than simulated sequences.
-5. **New tools explored:** Integer media timebases (`pts_us`), optimistic concurrency (`If-Match`/`412` + `Idempotency-Key`), monotonic per-run `change_log` cursors, Recharts data visualization, and HTML5 Canvas normalized polygon drawing.
+## 9. Known Prototype Limits & Scaling Roadmap
+This build is a **verified assignment prototype**, not a field-ready production deployment:
+1. **Real ingestion & alerting:** Built-in patrols are simulated (`north-gate-v1`, `night-yard-v1`) or prerecorded fixed-camera footage (`outdoor-real-v1`). Production requires live RTSP/MAVLink drone ingestion, time-alignment verification, reconnect handling, and outbound operator notifications (SMS/webhook/Slack) with delivery SLAs.
+2. **Representative field accuracy:** Displayed benchmarks measure repository scenarios, not field accuracy across night, weather, occlusion, and drone motion. A labeled evaluation set is needed before field deployment.
+3. **Identity, auth & operations:** Incident history currently records a generic `operator` actor under session isolation; production needs SSO/RBAC, per-user accountable audit identity, encryption/retention policies, load tests, backup/restore drills, and alerting on service health.
+4. **Production database & isolated vision worker:** Switch SQLite to Supabase PostgreSQL (`backend/postgres_schema.sql`) + Alembic migrations; move YOLO11n + ByteTrack into a dedicated GPU/CPU worker claiming jobs with `FOR UPDATE SKIP LOCKED` and `<70%` peak RSS budget.
