@@ -742,6 +742,18 @@ def create_app() -> FastAPI:
     def get_video_job(job_id: str, request: Request):
         return video_pipeline.get_job(_owner(request), job_id)
 
+    @app.get("/api/jobs/{job_id}/video")
+    def stream_job_video(job_id: str, request: Request):
+        video_path = video_pipeline.get_job_video_path(_owner(request), job_id)
+        return FileResponse(
+            str(video_path),
+            media_type="video/mp4",
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, no-store",
+            },
+        )
+
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel_video_job(job_id: str, request: Request):
         return video_pipeline.cancel_job(_owner(request), job_id)

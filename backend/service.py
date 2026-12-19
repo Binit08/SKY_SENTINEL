@@ -483,7 +483,7 @@ def rich_run_snapshot(con: sqlite3.Connection, run_row: sqlite3.Row) -> dict[str
         "status": run_row["status"],
         "engine_version": run_row["engine_version"],
         "model_version": run_row["model_version"],
-        "video_url": scenario_meta.video_url if scenario_meta else None,
+        "video_url": state.get("video_url") or (scenario_meta.video_url if scenario_meta else None),
         "config_hash": run_row["config_hash"],
         "rule_config": cfg,
         "zones": zones,

@@ -66,6 +66,7 @@ class M4Tests(unittest.TestCase):
                 other = TestClient(app.app)
                 self.addCleanup(other.close)
                 self.assertEqual(other.get(f"/api/jobs/{job['id']}").status_code, 404)
+                self.assertEqual(other.get(f"/api/jobs/{job['id']}/video").status_code, 404)
                 self.assertEqual(other.post(f"/api/jobs/{job['id']}/cancel").status_code, 404)
 
                 r_cancel = self.client.post(f"/api/jobs/{job['id']}/cancel")
