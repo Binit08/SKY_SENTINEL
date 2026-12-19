@@ -27,10 +27,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.font-serif-display {
-  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
-}
-
 .mono {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 }
@@ -45,12 +41,6 @@ body {
   background-color: var(--bg);
   background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
   background-size: 26px 26px;
-}
-
-.drone-blend {
-  mix-blend-mode: lighten;
-  -webkit-mask-image: radial-gradient(ellipse 80% 78% at 50% 50%, #000 58%, transparent 100%);
-  mask-image: radial-gradient(ellipse 80% 78% at 50% 50%, #000 58%, transparent 100%);
 }
 
 ::-webkit-scrollbar {

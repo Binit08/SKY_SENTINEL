@@ -61,10 +61,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [activeMissionId, missions, setActive, setScenario]);
 
-  if (pathname === "/") {
-    return <>{children}</>;
-  }
-
   const dbConnected = !healthErr && health?.database === "connected";
   const activeMission = missions?.find((m) => m.active_run_id === activeRunId) ?? missions?.[0];
   const isPrerecorded = activeMission?.source_type === "prerecorded";
@@ -73,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex bg-[#111111] text-[#f5f5f4]">
       <aside className="hidden md:flex w-52 shrink-0 flex-col border-r border-[#262626] bg-[#141414]">
         <Link
-          href="/"
+          href="/dashboard"
           className="flex items-center gap-2.5 px-4 h-14 border-b border-[#262626] hover:bg-[#1a1a1a] transition-colors"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -120,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
           <div className="flex items-center gap-3">
-            <Link href="/" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
+            <Link href="/dashboard" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/skysentinel-logo.png"
