@@ -12,8 +12,8 @@ import { DEFAULT_RULE_CONFIG, type RuleConfig } from "@/lib/types";
 export default function SimulationPage() {
   const qc = useQueryClient();
   const { activeMissionId, activeRunId, customZones } = useOpsStore();
-  const [label, setLabel] = useState("What-if rerun");
-  const [cfg, setCfg] = useState<RuleConfig>({ ...DEFAULT_RULE_CONFIG, deduplicate_episodes: false });
+  const [label, setLabel] = useState("Alternate ruleset");
+  const [cfg, setCfg] = useState<RuleConfig>({ ...DEFAULT_RULE_CONFIG });
   const [selectedCompareId, setSelectedCompareId] = useState<string | null>(null);
 
   const { data: runs = [] } = useQuery({
@@ -82,7 +82,7 @@ export default function SimulationPage() {
           </label>
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Gate (s)</span>
+              <span className="text-[#a1a1aa]">Gate (2–300 s)</span>
               <input
                 type="number"
                 min={2}
@@ -93,7 +93,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Crowd &gt;N</span>
+              <span className="text-[#a1a1aa]">Crowd (&gt;2–200)</span>
               <input
                 type="number"
                 min={2}
@@ -104,7 +104,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Low Batt %</span>
+              <span className="text-[#a1a1aa]">Low Batt (5–50%)</span>
               <input
                 type="number"
                 min={5}
@@ -115,7 +115,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Persistence</span>
+              <span className="text-[#a1a1aa]">Persist (1–10)</span>
               <input
                 type="number"
                 min={1}

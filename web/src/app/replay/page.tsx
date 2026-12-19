@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
 import { fmtSeq, severityClass, skyApi } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
@@ -13,6 +13,8 @@ function ReplayInner() {
   const search = useSearchParams();
   const { activeRunId } = useOpsStore();
   const targetSeqParam = search.get("seq");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const syncingFromVideoRef = useRef(false);
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [appliedDeepLink, setAppliedDeepLink] = useState<string | null>(null);
@@ -29,11 +31,42 @@ function ReplayInner() {
     enabled: !!activeRunId,
   });
 
+  const maxIdx = Math.max(0, frames.length - 1);
+  const hasVideo = Boolean(snap?.video_url);
+
+  const seekBoth = useCallback(
+    (nextIdx: number) => {
+      const clamped = Math.max(0, Math.min(maxIdx, nextIdx));
+      setCursor(clamped);
+      const vid = videoRef.current;
+      const targetFrame = frames[clamped];
+      if (vid && targetFrame && !syncingFromVideoRef.current) {
+        const targetTime = (targetFrame.pts_ms ?? targetFrame.seq * 1000) / 1000;
+        if (Math.abs(vid.currentTime - targetTime) > 0.25) {
+          try {
+            vid.currentTime = targetTime;
+          } catch {
+            // Video metadata not ready yet; will sync on loadedmetadata
+          }
+        }
+      }
+    },
+    [frames, maxIdx]
+  );
+
   // Reset cursor when switching runs
   useEffect(() => {
     setPlaying(false);
     setCursor(0);
     setAppliedDeepLink(null);
+    if (videoRef.current) {
+      videoRef.current.pause();
+      try {
+        videoRef.current.currentTime = 0;
+      } catch {
+        // ignore if unloaded
+      }
+    }
   }, [activeRunId]);
 
   // Honor ?seq=N citation deep-links once frames are loaded
@@ -46,15 +79,14 @@ function ReplayInner() {
     const idx = frames.findIndex((f) => f.seq === wantedSeq);
     if (idx >= 0) {
       setPlaying(false);
-      setCursor(idx);
+      seekBoth(idx);
       setAppliedDeepLink(linkKey);
     }
-  }, [targetSeqParam, frames, activeRunId, appliedDeepLink]);
+  }, [targetSeqParam, frames, activeRunId, appliedDeepLink, seekBoth]);
 
-  const maxIdx = Math.max(0, frames.length - 1);
-
+  // Timer playback only when there is no real <video> element driving the clock
   useEffect(() => {
-    if (!playing || frames.length === 0) return;
+    if (hasVideo || !playing || frames.length === 0) return;
     const t = setInterval(() => {
       setCursor((c) => {
         if (c >= maxIdx) {
@@ -65,7 +97,38 @@ function ReplayInner() {
       });
     }, 650);
     return () => clearInterval(t);
-  }, [playing, frames.length, maxIdx]);
+  }, [hasVideo, playing, frames.length, maxIdx]);
+
+  const handleVideoTimeSync = useCallback(() => {
+    const vid = videoRef.current;
+    if (!vid || frames.length === 0) return;
+    const tMs = vid.currentTime * 1000;
+    // Find nearest 1 Hz indexed sample at or just before current video time
+    let bestIdx = 0;
+    for (let i = 0; i < frames.length; i++) {
+      const fMs = frames[i].pts_ms ?? frames[i].seq * 1000;
+      if (fMs <= tMs + 250) bestIdx = i;
+      else break;
+    }
+    syncingFromVideoRef.current = true;
+    setCursor(bestIdx);
+    syncingFromVideoRef.current = false;
+  }, [frames]);
+
+  const togglePlay = () => {
+    const vid = videoRef.current;
+    if (hasVideo && vid) {
+      if (vid.paused) {
+        vid.play().catch(() => undefined);
+        setPlaying(true);
+      } else {
+        vid.pause();
+        setPlaying(false);
+      }
+      return;
+    }
+    setPlaying((p) => !p);
+  };
 
   const currentFrame = frames[cursor] ?? null;
   const incidentsAtCursor = (snap?.incidents ?? []).filter(
@@ -74,10 +137,10 @@ function ReplayInner() {
 
   if (!activeRunId) {
     return (
-      <div className="max-w-[1200px] mx-auto rounded-xl bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
+      <div className="max-w-[1200px] mx-auto bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
         No mission run recorded yet. Launch a patrol from{" "}
         <Link href="/dashboard" className="text-[#f05a1f] hover:underline">
-          Command Center
+          Dashboard
         </Link>{" "}
         to scrub historical evidence.
       </div>
@@ -85,34 +148,50 @@ function ReplayInner() {
   }
 
   return (
-    <div className="space-y-5 max-w-[1300px] mx-auto">
-      <div>
+    <div className="space-y-4 max-w-[1360px] mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold tracking-tight">Replay</h1>
+        <span className="mono text-[11px] text-[#a1a1aa]">
+          {hasVideo ? "Video & overlay synced · 1 Hz sampled index" : "1 Hz sampled index"}
+        </span>
       </div>
 
-      <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-4">
-        <div className={`grid gap-4 ${snap?.video_url ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
+      <div className="bg-[#161616] border border-[#282828] p-4 space-y-4">
+        <div className={`grid gap-4 ${hasVideo ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
           <SiteCanvas
             frame={currentFrame}
             zones={snap?.zones ?? []}
-            height={360}
+            height={340}
             sourceLabel={
               snap?.source_type === "prerecorded"
                 ? `prerecorded · ${snap.model_version}`
                 : snap?.source_type ?? "simulated"
             }
           />
-          {snap?.video_url && (
-            <div className="rounded-lg overflow-hidden border border-orange-500/35 bg-black flex flex-col">
-              <div className="px-3 py-1.5 bg-[#121212] border-b border-[#282828] text-[10px] mono text-[#f05a1f]">
-                ANNOTATED SOURCE VIDEO · {snap.model_version}
+          {hasVideo && (
+            <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
+              <div className="px-3 py-1.5 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
+                <span className="text-[#f05a1f]">Synced Source Video</span>
+                <span className="text-[#a1a1aa]">{snap?.model_version}</span>
               </div>
               <video
-                src={snap.video_url}
+                ref={videoRef}
+                src={snap?.video_url ?? undefined}
                 controls
                 muted
                 playsInline
-                className="w-full h-[330px] object-contain bg-black"
+                onTimeUpdate={handleVideoTimeSync}
+                onSeeked={handleVideoTimeSync}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onEnded={() => setPlaying(false)}
+                onLoadedMetadata={() => {
+                  const targetFrame = frames[cursor];
+                  if (videoRef.current && targetFrame) {
+                    videoRef.current.currentTime = (targetFrame.pts_ms ?? targetFrame.seq * 1000) / 1000;
+                  }
+                }}
+                className="w-full h-[306px] object-contain bg-black"
               />
             </div>
           )}
@@ -126,8 +205,11 @@ function ReplayInner() {
             max={maxIdx}
             value={Math.min(cursor, maxIdx)}
             onChange={(e) => {
+              if (videoRef.current && !videoRef.current.paused) {
+                videoRef.current.pause();
+              }
               setPlaying(false);
-              setCursor(Number(e.target.value));
+              seekBoth(Number(e.target.value));
             }}
             aria-label="Replay frame scrubber"
             className="w-full accent-[#f05a1f]"
@@ -137,19 +219,20 @@ function ReplayInner() {
               <button
                 type="button"
                 onClick={() => {
+                  if (videoRef.current) videoRef.current.pause();
                   setPlaying(false);
-                  setCursor((c) => Math.max(0, c - 1));
+                  seekBoth(cursor - 1);
                 }}
-                className="h-9 w-9 rounded-lg bg-[#1f1f1f] border border-[#282828] flex items-center justify-center"
-                aria-label="Previous frame"
+                className="h-9 w-9 bg-[#1f1f1f] border border-[#282828] flex items-center justify-center"
+                aria-label="Previous sample"
               >
                 <SkipBack className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                onClick={() => setPlaying((p) => !p)}
+                onClick={togglePlay}
                 disabled={frames.length === 0}
-                className="h-9 px-4 rounded-lg bg-[#f05a1f] text-[#111111] text-xs font-semibold flex items-center gap-1.5"
+                className="h-9 px-4 bg-[#f05a1f] text-[#111111] text-xs font-semibold flex items-center gap-1.5"
               >
                 {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 {playing ? "Pause" : "Play"}
@@ -157,18 +240,18 @@ function ReplayInner() {
               <button
                 type="button"
                 onClick={() => {
+                  if (videoRef.current) videoRef.current.pause();
                   setPlaying(false);
-                  setCursor((c) => Math.min(maxIdx, c + 1));
+                  seekBoth(cursor + 1);
                 }}
-                className="h-9 w-9 rounded-lg bg-[#1f1f1f] border border-[#282828] flex items-center justify-center"
-                aria-label="Next frame"
+                className="h-9 w-9 bg-[#1f1f1f] border border-[#282828] flex items-center justify-center"
+                aria-label="Next sample"
               >
                 <SkipForward className="h-4 w-4" />
               </button>
             </div>
-            <div className="mono text-xs text-[#a1a1aa]">
-              Frame <span className="text-[#f5f5f4]">{currentFrame?.seq ?? 0}</span> /{" "}
-              {frames.length > 0 ? frames[maxIdx].seq : 0} ·{" "}
+            <div className="mono text-xs text-[#b4b4bc] tabular-nums">
+              Sample <span className="text-[#f5f5f4]">{cursor + 1}</span> / {frames.length || 0} ·{" "}
               <span className="text-[#f05a1f]">{fmtSeq(currentFrame?.seq ?? 0)}</span>
             </div>
           </div>
@@ -176,14 +259,14 @@ function ReplayInner() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2">
+        <div className="bg-[#161616] border border-[#282828] p-4 space-y-2">
           <h2 className="text-sm font-semibold">Frame Metadata</h2>
           {currentFrame ? (
             <div className="text-xs space-y-1.5">
               <div className="text-[#f5f5f4]">{currentFrame.description}</div>
-              <div className="mono text-[#a1a1aa]">
+              <div className="mono text-[#b4b4bc]">
                 object={currentFrame.object} · zone={currentFrame.zone} · track=
-                {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "—"} · alt=
+                {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "none"} · alt=
                 {currentFrame.altitude_m}m
               </div>
               {currentFrame.detections && currentFrame.detections.length > 0 && (
@@ -192,7 +275,7 @@ function ReplayInner() {
                 </div>
               )}
               {currentFrame.battery_pct != null && (
-                <div className="mono text-[#a1a1aa]">
+                <div className="mono text-[#b4b4bc]">
                   battery={currentFrame.battery_pct.toFixed(1)}% · link=
                   {currentFrame.signal_ok === false ? "LOST" : "OK"}
                 </div>
@@ -203,7 +286,7 @@ function ReplayInner() {
           )}
         </div>
 
-        <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2">
+        <div className="bg-[#161616] border border-[#282828] p-4 space-y-2">
           <h2 className="text-sm font-semibold">Jump to Incident Marker</h2>
           {(snap?.incidents ?? []).length === 0 ? (
             <div className="text-xs text-[#a1a1aa]">No incidents in this run.</div>
@@ -218,11 +301,12 @@ function ReplayInner() {
                     type="button"
                     onClick={() => {
                       if (idx >= 0) {
+                        if (videoRef.current) videoRef.current.pause();
                         setPlaying(false);
-                        setCursor(idx);
+                        seekBoth(idx);
                       }
                     }}
-                    className={`mono text-[11px] px-2.5 py-1.5 rounded-lg border transition-colors ${
+                    className={`mono text-[11px] px-2.5 py-1.5 border transition-colors ${
                       active
                         ? "border-[#f05a1f] bg-orange-500/20 text-[#ffb08f]"
                         : `${severityClass(inc.severity)}`

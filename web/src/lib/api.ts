@@ -30,8 +30,21 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
     try {
-      const data = (await res.json()) as { detail?: string };
-      if (data.detail) detail = data.detail;
+      const data = (await res.json()) as {
+        detail?: string | { loc?: (string | number)[]; msg?: string }[];
+      };
+      if (typeof data.detail === "string" && data.detail.trim()) {
+        detail = data.detail;
+      } else if (Array.isArray(data.detail) && data.detail.length > 0) {
+        detail = data.detail
+          .map((item) => {
+            const field = Array.isArray(item.loc)
+              ? item.loc.filter((p) => p !== "body" && p !== "query").join(".")
+              : "";
+            return field ? `${field}: ${item.msg ?? "invalid value"}` : (item.msg ?? "Invalid value");
+          })
+          .join(" · ");
+      }
     } catch {
       // ignore non-JSON error bodies
     }

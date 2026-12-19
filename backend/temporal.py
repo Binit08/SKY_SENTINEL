@@ -128,7 +128,7 @@ def step_temporal_engine(
                     if g_ep["alerted"]:
                         risk = score_incident(
                             "gate_occupancy", zone_obj, after_hours_flag,
-                            g_ep["observed_ms"], prior_incidents_count,
+                            g_ep["observed_ms"], max(0, prior_incidents_count - 1),
                             len(set(g_ep["raw_ids"])) > 1,
                         )
                         actions.append(EpisodeAction(
@@ -429,7 +429,7 @@ def step_temporal_engine(
                 if r_ep["alerted"]:
                     risk = score_incident(
                         "restricted_zone", zone_lookup(zones, r_ep["zone"]), after_hours_flag,
-                        r_ep["observed_ms"], prior_incidents_count,
+                        r_ep["observed_ms"], max(0, prior_incidents_count - 1),
                         len(set(r_ep["raw_ids"])) > 1,
                     )
                     actions.append(EpisodeAction(
@@ -457,7 +457,7 @@ def step_temporal_engine(
                 if r_ep["alerted"]:
                     risk = score_incident(
                         "restricted_zone", zone_lookup(zones, r_ep["zone"]), after_hours_flag,
-                        r_ep["observed_ms"], prior_incidents_count,
+                        r_ep["observed_ms"], max(0, prior_incidents_count - 1),
                         len(set(r_ep["raw_ids"])) > 1,
                     )
                     actions.append(EpisodeAction(
