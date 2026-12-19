@@ -74,9 +74,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="hidden md:flex w-52 shrink-0 flex-col border-r border-[#262626] bg-[#141414]">
         <Link
           href="/"
-          className="flex items-center gap-2.5 px-5 h-14 border-b border-[#262626] hover:bg-[#1a1a1a] transition-colors"
+          className="flex items-center gap-2.5 px-4 h-14 border-b border-[#262626] hover:bg-[#1a1a1a] transition-colors"
         >
-          <span className="inline-block w-2 h-2 bg-[#f05a1f] shrink-0" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/skysentinel-logo.png"
+            alt="SkySentinel"
+            className="w-7 h-7 object-contain shrink-0"
+          />
           <span className="text-sm font-semibold tracking-tight">SkySentinel</span>
         </Link>
 
@@ -116,7 +121,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           <div className="flex items-center gap-3">
             <Link href="/" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
-              <span className="w-2 h-2 bg-[#f05a1f] inline-block" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/skysentinel-logo.png"
+                alt="SkySentinel"
+                className="w-6 h-6 object-contain shrink-0"
+              />
               SkySentinel
             </Link>
             <span className="inline-flex items-center gap-1.5 text-xs text-[#b4b4bc]">

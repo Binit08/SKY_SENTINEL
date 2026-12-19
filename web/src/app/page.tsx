@@ -10,7 +10,7 @@ const REAL_KPIS = [
   { value: "89.6%", label: "ALERT NOISE REDUCTION", sub: "67 → 7 EPISODES (NIGHT-YARD)" },
   { value: "1.000", label: "TEMPORAL PRECISION", sub: "0 FALSE POSITIVES · 1.0 RECALL" },
   { value: "82.5%", label: "LLM COST SAVED", sub: "EVENT-TRIGGERED VS PER-FRAME" },
-  { value: "34/34", label: "TESTS PASSING", sub: "OFFLINE + OWASP HARDENED" },
+  { value: "35/35", label: "TESTS PASSING", sub: "OFFLINE + OWASP HARDENED" },
 ];
 
 export default function HomePage() {
@@ -26,24 +26,27 @@ export default function HomePage() {
       <header className="w-full border-b border-[#262626] bg-[#111111]/85 backdrop-blur-sm sticky top-0 z-20">
         <div className="max-w-[1380px] mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <span className="inline-block w-2.5 h-2.5 bg-[#f05a1f]" />
-            <span className="text-[15px] font-semibold tracking-tight">
-              SkySentinel <span className="text-[#a1a1aa] font-normal">AI</span>
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/skysentinel-logo.png"
+              alt="SkySentinel"
+              className="w-8 h-8 object-contain shrink-0"
+            />
+            <span className="text-[15px] font-semibold tracking-tight">SkySentinel</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 mono text-[11px] uppercase tracking-[0.14em] text-[#a1a1aa]">
             <Link href="/dashboard" className="hover:text-[#f5f5f4] transition-colors">
-              Command Center
+              Dashboard
             </Link>
             <Link href="/monitoring" className="hover:text-[#f5f5f4] transition-colors">
-              Live Feed
+              Monitoring
             </Link>
             <Link href="/analyst" className="hover:text-[#f5f5f4] transition-colors">
-              AI Investigator
+              Investigator
             </Link>
             <Link href="/analytics" className="hover:text-[#f5f5f4] transition-colors">
-              Benchmarks
+              Analytics
             </Link>
           </nav>
 
@@ -64,7 +67,12 @@ export default function HomePage() {
           {/* Left Copy Column */}
           <div className="lg:col-span-6 space-y-7 relative z-10">
             <div className="flex items-center gap-2.5 mono text-[11px] uppercase tracking-[0.2em] text-[#a1a1aa]">
-              <span className="inline-block w-2 h-2 bg-[#f05a1f]" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/skysentinel-logo.png"
+                alt=""
+                className="w-5 h-5 object-contain shrink-0"
+              />
               <span>Autonomous Drone Security Intelligence</span>
             </div>
 
