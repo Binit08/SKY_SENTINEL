@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { skyApi } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
@@ -32,7 +32,12 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [navTarget, setNavTarget] = useState<string | null>(null);
   const { activeMissionId, activeRunId, setActive, setScenario } = useOpsStore();
+
+  useEffect(() => {
+    setNavTarget(null);
+  }, [pathname]);
 
   const { data: health, isError: healthErr } = useQuery({
     queryKey: ["health"],
@@ -86,16 +91,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                onClick={() => {
+                  if (href !== pathname) setNavTarget(href);
+                }}
                 className={`relative flex items-center gap-2.5 px-3 py-2 text-[13px] transition-colors border ${
-                  active
+                  active || navTarget === href
                     ? "bg-[#1f1f1f] text-[#f5f5f4] border-[#333333]"
-                    : "text-[#a1a1aa] border-transparent hover:bg-[#1a1a1a] hover:text-[#f5f5f4]"
+                    : "text-[#b4b4bc] border-transparent hover:bg-[#1a1a1a] hover:text-[#f5f5f4]"
                 }`}
               >
-                {active && (
+                {(active || navTarget === href) && (
                   <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#f05a1f]" />
                 )}
-                <Icon className={`h-4 w-4 ${active ? "text-[#f05a1f]" : "text-[#71717a]"}`} />
+                <Icon className={`h-4 w-4 ${active || navTarget === href ? "text-[#f05a1f]" : "text-[#8e8e98]"}`} />
                 <span>{label}</span>
               </Link>
             );
@@ -105,6 +113,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex-1 flex flex-col min-w-0 dot-mesh-subtle">
         <header className="sticky top-0 z-20 h-12 shrink-0 border-b border-[#262626] bg-[#111111]/95 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
+          {navTarget && navTarget !== pathname && (
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#262626] overflow-hidden">
+              <div className="h-full w-1/2 bg-[#f05a1f] animate-pulse" />
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <Link href="/" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
               <span className="w-2 h-2 bg-[#f05a1f] inline-block" />

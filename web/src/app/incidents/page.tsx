@@ -102,21 +102,21 @@ export default function IncidentsPage() {
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold">{inc.title}</span>
-                    <span className={`mono text-[10px] uppercase px-2 py-0.5 rounded border ${severityClass(inc.severity)}`}>
+                    <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${severityClass(inc.severity)}`}>
                       {inc.severity} · {inc.risk_score}/100
                     </span>
-                    <span className={`mono text-[10px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
+                    <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
                       {inc.status} · v{inc.version}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#a1a1aa]">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#b4b4bc]">
                     <span className="mono text-[#f05a1f]">{inc.citation}</span>
                     <span>Rule: {inc.rule_id}</span>
                     <span>Zone: {inc.zone}</span>
                     <span>
                       {fmtSeq(inc.start_seq)}–{inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
                     </span>
-                    <span className={inc.end_seq !== null ? "text-[#a1a1aa]" : "text-[#f05a1f]"}>
+                    <span className={inc.end_seq !== null ? "text-[#b4b4bc]" : "text-[#f05a1f]"}>
                       {inc.end_seq !== null ? "Episode ended" : "Active now"}
                     </span>
                   </div>
@@ -126,7 +126,7 @@ export default function IncidentsPage() {
                     </div>
                   )}
                 </div>
-                <ChevronRight className="h-5 w-5 text-[#71717a] group-hover:text-[#f05a1f] transition-colors shrink-0" />
+                <ChevronRight className="h-5 w-5 text-[#8e8e98] group-hover:text-[#f05a1f] transition-colors shrink-0" />
               </div>
             </Link>
           ))}

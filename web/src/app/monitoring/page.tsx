@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pause, PenTool, Play, RotateCcw, UploadCloud } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
 import { fmtSeq, skyApi, statusClass } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
@@ -24,6 +24,7 @@ export default function MonitoringPage() {
   const [drawingMode, setDrawingMode] = useState(false);
   const [objectFilter, setObjectFilter] = useState("");
   const [inspectedSeq, setInspectedSeq] = useState<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [uploadFps, setUploadFps] = useState<1 | 3 | 5>(1);
   const [uploadJobId, setUploadJobId] = useState<string | null>(null);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
@@ -99,7 +100,7 @@ export default function MonitoringPage() {
     refetchInterval: (q) => (q.state.data?.status === "running" ? 800 : 4000),
   });
 
-  const { data: frames = [] } = useQuery({
+  const { data: frames = [], isLoading: framesLoading } = useQuery({
     queryKey: ["frames", activeRunId, objectFilter],
     queryFn: () => skyApi.runFrames(activeRunId!, { object: objectFilter || undefined, limit: 200 }),
     enabled: !!activeRunId,
@@ -113,6 +114,34 @@ export default function MonitoringPage() {
     enabled: !!activeRunId,
     refetchInterval: snap?.status === "running" ? 1000 : 5000,
   });
+
+  const selectFrame = (seq: number) => {
+    setInspectedSeq(seq);
+    const vid = videoRef.current;
+    if (vid) {
+      const f = allFrames.find((x) => x.seq === seq);
+      const tSec = f ? (f.pts_ms ?? f.seq * 1000) / 1000 : seq;
+      if (Math.abs(vid.currentTime - tSec) > 0.25) {
+        try {
+          vid.currentTime = tSec;
+        } catch {
+          // ignore if metadata not ready
+        }
+      }
+    }
+  };
+
+  const syncFromVideo = () => {
+    const vid = videoRef.current;
+    if (!vid || allFrames.length === 0) return;
+    const tMs = vid.currentTime * 1000;
+    let best = allFrames[0].seq;
+    for (const f of allFrames) {
+      if ((f.pts_ms ?? f.seq * 1000) <= tMs + 250) best = f.seq;
+      else break;
+    }
+    setInspectedSeq(best);
+  };
 
   const defaultZones =
     scenarios?.find((s) => s.name === selectedScenario)?.zones ?? [];
@@ -316,16 +345,25 @@ export default function MonitoringPage() {
               />
               {snap?.video_url && (
                 <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
-                  <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[10px] mono">
+                  <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
                     <span className="text-[#f05a1f]">REAL VIDEO · {snap.model_version}</span>
-                    <span className="text-[#a1a1aa]">Annotated</span>
+                    <span className="text-[#b4b4bc]">Synced · 1 Hz index</span>
                   </div>
                   <video
+                    ref={videoRef}
                     src={snap.video_url}
                     controls
                     muted
                     loop
                     playsInline
+                    onSeeked={syncFromVideo}
+                    onTimeUpdate={syncFromVideo}
+                    onLoadedMetadata={() => {
+                      if (videoRef.current && inspectedSeq !== null) {
+                        const f = allFrames.find((x) => x.seq === inspectedSeq);
+                        videoRef.current.currentTime = f ? (f.pts_ms ?? f.seq * 1000) / 1000 : inspectedSeq;
+                      }
+                    }}
                     className="w-full h-[254px] object-contain bg-black"
                   />
                 </div>
@@ -334,7 +372,7 @@ export default function MonitoringPage() {
 
             {/* Interactive Timeline Strip with Active Playhead */}
             <div className="pt-1">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] mono text-[#a1a1aa] mb-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] mono text-[#b4b4bc] mb-1.5">
                 <span>00:00</span>
                 <span className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1"><i className="w-2 h-2 bg-[#f05a1f] inline-block" /> Vehicle</span>
@@ -363,7 +401,7 @@ export default function MonitoringPage() {
                       key={seq}
                       type="button"
                       disabled={!f}
-                      onClick={() => f && setInspectedSeq(seq)}
+                      onClick={() => f && selectFrame(seq)}
                       title={`${fmtSeq(seq)} · ${f?.object ?? "pending"}${f?.raw_id != null ? ` (#${f.raw_id})` : ""}`}
                       className={`h-6 flex-1 min-w-[4px] transition-transform cursor-pointer disabled:cursor-default ${cls} ${
                         isPlayhead
@@ -546,8 +584,10 @@ export default function MonitoringPage() {
               </select>
             </div>
             <div className="max-h-[280px] overflow-y-auto divide-y divide-[#282828]">
-              {frames.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#a1a1aa]">No matching frames committed yet.</div>
+              {framesLoading && !!activeRunId ? (
+                <div className="py-8 text-center text-xs text-[#b4b4bc]">Loading frames…</div>
+              ) : frames.length === 0 ? (
+                <div className="py-8 text-center text-xs text-[#b4b4bc]">No matching frames committed yet.</div>
               ) : (
                 frames
                   .slice()
@@ -556,14 +596,14 @@ export default function MonitoringPage() {
                     <button
                       key={f.seq}
                       type="button"
-                      onClick={() => setInspectedSeq(f.seq)}
+                      onClick={() => selectFrame(f.seq)}
                       className={`w-full text-left py-2 px-1.5 text-xs flex items-start justify-between gap-2 transition-colors ${
                         playheadSeq === f.seq ? "bg-orange-500/10" : "hover:bg-[#1f1f1f]"
                       }`}
                     >
                       <span className="mono text-[#f05a1f] shrink-0">{fmtSeq(f.seq)}</span>
                       <span className="text-[#d4d4d8] flex-1 leading-snug">{f.description}</span>
-                      <span className="mono text-[10px] text-[#a1a1aa] shrink-0">{f.zone}</span>
+                      <span className="mono text-[11px] text-[#b4b4bc] shrink-0">{f.zone}</span>
                     </button>
                   ))
               )}

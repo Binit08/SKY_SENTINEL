@@ -81,7 +81,7 @@ function IncidentDetailInner() {
 
   return (
     <div className="space-y-5 max-w-[1300px] mx-auto">
-      <Link href="/incidents" className="inline-flex items-center gap-1.5 text-xs text-[#a1a1aa] hover:text-[#f05a1f]">
+      <Link href="/incidents" className="inline-flex items-center gap-1.5 text-xs text-[#b4b4bc] hover:text-[#f05a1f]">
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Incident Center
       </Link>
 
@@ -89,19 +89,19 @@ function IncidentDetailInner() {
       <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`mono text-[10px] uppercase px-2 py-0.5 rounded border ${severityClass(inc.severity)}`}>
+            <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${severityClass(inc.severity)}`}>
               {inc.severity} · risk {inc.risk_score}/100
             </span>
-            <span className={`mono text-[10px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
+            <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
               {inc.status} · v{inc.version}
             </span>
-            <span className="mono text-[10px] px-2 py-0.5 rounded border border-[#282828] text-[#a1a1aa]">
+            <span className="mono text-[11px] px-2 py-0.5 rounded border border-[#282828] text-[#b4b4bc]">
               {inc.rule_id}
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{inc.title}</h1>
           <div className="mono text-xs text-[#f05a1f]">{inc.citation}</div>
-          <div className="text-xs text-[#a1a1aa]">
+          <div className="text-xs text-[#b4b4bc]">
             Zone: <span className="text-[#f5f5f4]">{inc.zone}</span> · Observed:{" "}
             <span className="text-[#f5f5f4]">{(inc.observed_ms / 1000).toFixed(0)} s</span> · Window:{" "}
             <span className="mono text-[#f5f5f4]">
@@ -110,12 +110,12 @@ function IncidentDetailInner() {
           </div>
           {inc.recommendation && (
             <div className="mt-2 rounded-lg bg-[#121212] border border-orange-500/30 px-3 py-2 text-xs text-[#ffd4c2]">
-              <span className="mono text-[10px] uppercase text-[#f05a1f] mr-2">Recommended Action:</span>
+              <span className="mono text-[11px] uppercase text-[#f05a1f] mr-2">Recommended Action:</span>
               {inc.recommendation}
             </div>
           )}
         </div>
-        <div className="text-right mono text-xs text-[#a1a1aa]">
+        <div className="text-right mono text-[11px] text-[#8e8e98]">
           <div>ID: {inc.id}</div>
           <div className="mt-1">RUN: {inc.run_id}</div>
         </div>
@@ -170,7 +170,7 @@ function IncidentDetailInner() {
         <div className="lg:col-span-2 rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Operator Lifecycle Actions</h2>
-            <span className="mono text-[10px] text-[#a1a1aa]">If-Match: &quot;{inc.version}&quot;</span>
+            <span className="mono text-[11px] text-[#b4b4bc]">If-Match: &quot;{inc.version}&quot;</span>
           </div>
           <p className="text-xs text-[#a1a1aa]">
             Enforces strict transitions (<span className="mono">open → acknowledged → escalated → closed</span>).
@@ -251,15 +251,15 @@ function IncidentDetailInner() {
           )}
           {annotateMutation.data && (
             <div className="rounded-lg bg-[#121212] border border-orange-500/30 p-3 text-xs space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2 mono text-[10px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mono text-[11px]">
                 <span className="text-[#f05a1f] uppercase">
                   AI Annotation · {annotateMutation.data.mode}
                 </span>
-                <span className="text-[#a1a1aa]">
+                <span className="text-[#b4b4bc]">
                   status={annotateMutation.data.status} · finding={annotateMutation.data.finding} · rec={annotateMutation.data.recommendation}
                 </span>
               </div>
-              <div className="mono text-[10px] text-[#a1a1aa]">
+              <div className="mono text-[11px] text-[#b4b4bc]">
                 evidence_ids: [{annotateMutation.data.evidence_ids.join(", ") || "none"}] · cost: $
                 {annotateMutation.data.cost_usd.toFixed(6)}
               </div>
@@ -278,10 +278,10 @@ function IncidentDetailInner() {
                 key={ev.id}
                 type="button"
                 onClick={() => setSelectedEventId(ev.id)}
-                className={`mono text-[10px] px-2.5 py-1 rounded border ${
+                className={`mono text-[11px] px-2.5 py-1 rounded border ${
                   activeEvId === ev.id
                     ? "border-[#f05a1f] bg-orange-500/15 text-[#ffb08f]"
-                    : "border-[#282828] text-[#a1a1aa]"
+                    : "border-[#282828] text-[#b4b4bc]"
                 }`}
               >
                 {ev.kind} ({ev.start_seq}–{ev.end_seq})
@@ -293,7 +293,7 @@ function IncidentDetailInner() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-[10px] mono uppercase text-[#71717a] border-b border-[#282828]">
+                <tr className="text-left text-[11px] mono uppercase text-[#b4b4bc] border-b border-[#282828]">
                   <th className="py-2 pr-3">Time</th>
                   <th className="py-2 pr-3">Object</th>
                   <th className="py-2 pr-3">Track</th>
@@ -315,11 +315,11 @@ function IncidentDetailInner() {
                     </td>
                     <td className="py-2 pr-3 mono text-[#a1a1aa]">{f.zone}</td>
                     <td className="py-2 pr-3 text-[#d4d4d8]">{f.description}</td>
-                    <td className="py-2 mono text-[10px]">
+                    <td className="py-2 mono text-[11px]">
                       {f.in_event ? (
                         <span className="text-[#ff8b5e]">IN EVENT</span>
                       ) : (
-                        <span className="text-[#71717a]">context</span>
+                        <span className="text-[#b4b4bc]">context</span>
                       )}
                     </td>
                   </tr>
@@ -351,7 +351,7 @@ function IncidentDetailInner() {
                   </span>
                   {a.reason && <div className="text-[#d4d4d8] mt-0.5">&ldquo;{a.reason}&rdquo;</div>}
                 </div>
-                <div className="mono text-[10px] text-[#71717a]">
+                <div className="mono text-[11px] text-[#b4b4bc]">
                   {a.actor} · {a.created_at_utc}
                 </div>
               </div>

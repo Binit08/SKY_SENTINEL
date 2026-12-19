@@ -207,7 +207,7 @@ def step_temporal_engine(
             if g_ep and g_ep["alerted"]:
                 risk = score_incident(
                     "gate_occupancy", zone_obj, after_hours_flag,
-                    g_ep["observed_ms"], prior_incidents_count,
+                    g_ep["observed_ms"], max(0, prior_incidents_count - 1),
                     len(set(g_ep["raw_ids"])) > 1,
                 )
                 actions.append(EpisodeAction(
@@ -238,7 +238,7 @@ def step_temporal_engine(
                     if loit["alerted"]:
                         risk = score_incident(
                             "loitering", zone_obj, after_hours_flag,
-                            loit["observed_ms"], prior_incidents_count,
+                            loit["observed_ms"], max(0, prior_incidents_count - 1),
                             len(set(loit["raw_ids"])) > 1,
                         )
                         actions.append(EpisodeAction(
@@ -271,7 +271,7 @@ def step_temporal_engine(
                 if loit and loit["alerted"]:
                     risk = score_incident(
                         "loitering", zone_lookup(zones, loit["zone"]), after_hours_flag,
-                        loit["observed_ms"], prior_incidents_count,
+                        loit["observed_ms"], max(0, prior_incidents_count - 1),
                         len(set(loit["raw_ids"])) > 1,
                     )
                     actions.append(EpisodeAction(
@@ -331,7 +331,7 @@ def step_temporal_engine(
             if loit and loit["alerted"]:
                 risk = score_incident(
                     "loitering", zone_lookup(zones, loit["zone"]), after_hours_flag,
-                    loit["observed_ms"], prior_incidents_count,
+                    loit["observed_ms"], max(0, prior_incidents_count - 1),
                     len(set(loit["raw_ids"])) > 1,
                 )
                 actions.append(EpisodeAction(
@@ -549,7 +549,7 @@ def step_temporal_engine(
             if v_ep["alerted"]:
                 risk = score_incident(
                     "vehicle_intrusion", zone_lookup(zones, v_ep["zone"]), after_hours_flag,
-                    v_ep["observed_ms"], prior_incidents_count,
+                    v_ep["observed_ms"], max(0, prior_incidents_count - 1),
                 )
                 actions.append(EpisodeAction(
                     action="end_incident",
@@ -618,7 +618,7 @@ def step_temporal_engine(
             if ah_ep["alerted"]:
                 risk = score_incident(
                     "after_hours", zone_lookup(zones, ah_ep["zone"]), True,
-                    ah_ep["observed_ms"], prior_incidents_count,
+                    ah_ep["observed_ms"], max(0, prior_incidents_count - 1),
                 )
                 actions.append(EpisodeAction(
                     action="end_incident",
@@ -689,7 +689,7 @@ def step_temporal_engine(
             if c_ep["alerted"]:
                 risk = score_incident(
                     "crowd_formation", zone_lookup(zones, c_ep["zone"]), after_hours_flag,
-                    c_ep["observed_ms"], prior_incidents_count,
+                    c_ep["observed_ms"], max(0, prior_incidents_count - 1),
                 )
                 actions.append(EpisodeAction(
                     action="end_incident",
@@ -758,7 +758,7 @@ def step_temporal_engine(
             if b_ep.get("alerted"):
                 risk = score_incident(
                     "low_battery", zone_obj, after_hours_flag,
-                    b_ep["observed_ms"], prior_incidents_count,
+                    b_ep["observed_ms"], max(0, prior_incidents_count - 1),
                 )
                 actions.append(EpisodeAction(
                     action="end_incident",
@@ -833,7 +833,7 @@ def step_temporal_engine(
             if s_ep["alerted"]:
                 risk = score_incident(
                     "signal_loss", zone_lookup(zones, f.zone), after_hours_flag,
-                    s_ep["observed_ms"], prior_incidents_count,
+                    s_ep["observed_ms"], max(0, prior_incidents_count - 1),
                 )
                 actions.append(EpisodeAction(
                     action="end_incident",

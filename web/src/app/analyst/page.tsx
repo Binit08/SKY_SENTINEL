@@ -78,6 +78,16 @@ function FormattedAnswer({ text }: { text: string }) {
       flushBullets(`b-${idx}`);
       return;
     }
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+    if (headingMatch) {
+      flushBullets(`h-${idx}`);
+      blocks.push(
+        <h3 key={`h-${idx}`} className="text-xs mono uppercase tracking-[0.12em] text-[#f05a1f] pt-1">
+          {renderInline(headingMatch[2])}
+        </h3>
+      );
+      return;
+    }
     const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
     if (bulletMatch) {
       bullets.push(bulletMatch[1]);
