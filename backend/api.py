@@ -6,6 +6,8 @@ import os
 import secrets
 import shutil
 import sqlite3
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Event, Lock, Thread
@@ -32,6 +34,24 @@ from backend.temporal import STEP_MS
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 _BENCH_LOCK = Lock()
+_RATE_LOCK = Lock()
+_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _check_rate_limit(bucket_key: str, max_requests: int, window_s: float = 60.0) -> None:
+    """Sliding-window rate limiter to mitigate unbounded consumption / DoW."""
+    now = time.monotonic()
+    with _RATE_LOCK:
+        dq = _RATE_BUCKETS[bucket_key]
+        while dq and now - dq[0] > window_s:
+            dq.popleft()
+        if len(dq) >= max_requests:
+            raise HTTPException(
+                429,
+                f"Rate limit exceeded ({max_requests} requests per {int(window_s)} s). Retry shortly.",
+                headers={"Retry-After": str(int(window_s))},
+            )
+        dq.append(now)
 STATIC_DIR = ROOT_DIR / "static"
 SESSION_COOKIE = "sky_session"
 
@@ -669,6 +689,7 @@ def create_app() -> FastAPI:
     @app.post("/api/runs/{run_id}/questions")
     def ask_analyst(run_id: str, body: QuestionRequest, request: Request):
         key = _owner(request)
+        _check_rate_limit(f"q:{key}", max_requests=15, window_s=60.0)
         with _tx(write=True) as con:
             return gemini_client.answer_question(con, key, run_id, body.question)
 
@@ -687,7 +708,9 @@ def create_app() -> FastAPI:
         return json.loads(path.read_text(encoding="utf-8"))
 
     @app.post("/api/benchmarks/run")
-    def execute_benchmarks():
+    def execute_benchmarks(request: Request):
+        client_id = request.client.host if request.client else "unknown"
+        _check_rate_limit(f"bench:{client_id}", max_requests=3, window_s=60.0)
         if not _BENCH_LOCK.acquire(blocking=False):
             raise HTTPException(409, "A benchmark run is already in progress.")
         try:
@@ -703,6 +726,7 @@ def create_app() -> FastAPI:
         fps: int = Query(1, ge=1, le=5),
     ):
         key = _owner(request, response)
+        _check_rate_limit(f"upload:{key}", max_requests=6, window_s=60.0)
         content_len = request.headers.get("content-length")
         if content_len and content_len.isdigit() and int(content_len) > video_pipeline.MAX_UPLOAD_BYTES:
             raise HTTPException(413, f"File exceeds maximum size limit ({video_pipeline.MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")

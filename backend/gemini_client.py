@@ -337,6 +337,31 @@ GEMINI_TOOL_DECLARATIONS: list[dict[str, Any]] = [
 ]
 
 
+_ALLOWED_RULE_IDS = frozenset({
+    "gate_occupancy", "loitering", "restricted_zone", "after_hours",
+    "vehicle_intrusion", "crowd_formation", "low_battery", "signal_loss",
+})
+_ALLOWED_OBJECTS = frozenset({
+    "person", "car", "truck", "motorcycle", "bicycle", "bus", "empty", "unknown",
+})
+_ALLOWED_SEVERITIES = frozenset({"low", "medium", "high", "critical"})
+_ALLOWED_KINDS = frozenset({"alert_triggered", "episode_ended"})
+
+
+def _safe_int(val: Any, default: int, lo: int, hi: int) -> int:
+    try:
+        return max(lo, min(hi, int(val)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_enum(val: Any, allowed: frozenset[str]) -> str | None:
+    if val is None or val == "":
+        return None
+    s = str(val).strip()
+    return s if s in allowed else None
+
+
 def _execute_tool(
     con: sqlite3.Connection,
     owner_hash: str,
@@ -344,66 +369,89 @@ def _execute_tool(
     name: str,
     args: dict[str, Any],
 ) -> dict[str, Any]:
-    """Safely dispatch a Gemini functionCall to the allow-listed read-only SQL tools."""
+    """Safely dispatch a Gemini functionCall to the allow-listed read-only SQL tools.
+
+    Enforces strict programmatic allow-list & bounds validation on all LLM-supplied
+    arguments (OWASP Agentic ASI02: Tool Misuse & Exploitation mitigation).
+    """
+    if not isinstance(args, dict):
+        return {"error": "Tool arguments must be a JSON object."}
     try:
         if name == "search_events":
             return ai_tools.search_events(
                 con, owner_hash, run_id,
-                rule_id=args.get("rule_id"), zone=args.get("zone"),
-                severity=args.get("severity"),
-                start_ms=int(args.get("start_ms", 0)),
-                end_ms=int(args.get("end_ms", 3_601_000)),
-                limit=int(args.get("limit", 25)),
+                rule_id=_safe_enum(args.get("rule_id"), _ALLOWED_RULE_IDS),
+                zone=str(args["zone"]).strip()[:64] if args.get("zone") else None,
+                severity=_safe_enum(args.get("severity"), _ALLOWED_SEVERITIES),
+                start_ms=_safe_int(args.get("start_ms"), 0, 0, 3_600_000),
+                end_ms=_safe_int(args.get("end_ms"), 3_601_000, 1, 3_601_000),
+                limit=_safe_int(args.get("limit"), 25, 1, 100),
             )
         if name == "search_frames":
             return ai_tools.search_frames(
                 con, owner_hash, run_id,
-                object_filter=args.get("object_filter"), zone=args.get("zone"),
-                start_ms=int(args.get("start_ms", 0)),
-                end_ms=int(args.get("end_ms", 3_601_000)),
-                limit=int(args.get("limit", 40)),
+                object_filter=_safe_enum(args.get("object_filter"), _ALLOWED_OBJECTS),
+                zone=str(args["zone"]).strip()[:64] if args.get("zone") else None,
+                start_ms=_safe_int(args.get("start_ms"), 0, 0, 3_600_000),
+                end_ms=_safe_int(args.get("end_ms"), 3_601_000, 1, 3_601_000),
+                limit=_safe_int(args.get("limit"), 40, 1, 200),
             )
         if name == "get_object_history":
+            obj_cls = _safe_enum(args.get("object_class"), _ALLOWED_OBJECTS)
+            if not obj_cls:
+                return {"error": "Invalid object_class. Allowed: person, car, truck, motorcycle, bicycle, bus, empty, unknown."}
             return ai_tools.get_object_history(
                 con, owner_hash, run_id,
-                object_class=str(args.get("object_class", "person")),
-                zone=args.get("zone"),
+                object_class=obj_cls,
+                zone=str(args["zone"]).strip()[:64] if args.get("zone") else None,
             )
         if name == "get_incident_details":
-            return ai_tools.get_incident_details(con, owner_hash, run_id, str(args.get("incident_id", "")))
+            inc_id = str(args.get("incident_id", "")).strip()[:64]
+            if not inc_id:
+                return {"error": "Missing incident_id."}
+            return ai_tools.get_incident_details(con, owner_hash, run_id, inc_id)
         if name == "get_frame_evidence":
+            ev_id = str(args.get("event_id", "")).strip()[:64]
+            if not ev_id:
+                return {"error": "Missing event_id."}
             return ai_tools.get_frame_evidence(
                 con, owner_hash, run_id,
-                str(args.get("event_id", "")), int(args.get("pad_frames", 2)),
+                ev_id, _safe_int(args.get("pad_frames"), 2, 0, 10),
             )
         if name == "get_zone_activity":
+            zone = str(args.get("zone", "gate")).strip()[:64] or "gate"
             return ai_tools.get_zone_activity(
                 con, owner_hash, run_id,
-                str(args.get("zone", "gate")),
-                int(args.get("start_ms", 0)),
-                int(args.get("end_ms", 3_601_000)),
+                zone,
+                _safe_int(args.get("start_ms"), 0, 0, 3_600_000),
+                _safe_int(args.get("end_ms"), 3_601_000, 1, 3_601_000),
             )
         if name == "get_telemetry":
             return ai_tools.get_telemetry(
                 con, owner_hash, run_id,
-                int(args.get("start_ms", 0)),
-                int(args.get("end_ms", 3_601_000)),
+                _safe_int(args.get("start_ms"), 0, 0, 3_600_000),
+                _safe_int(args.get("end_ms"), 3_601_000, 1, 3_601_000),
             )
         if name == "count_events":
             return ai_tools.count_events(
                 con, owner_hash, run_id,
-                rule_id=args.get("rule_id"), zone=args.get("zone"),
-                kind=args.get("kind", "alert_triggered"),
-                start_ms=int(args.get("start_ms", 0)),
-                end_ms=int(args.get("end_ms", 3_601_000)),
+                rule_id=_safe_enum(args.get("rule_id"), _ALLOWED_RULE_IDS),
+                zone=str(args["zone"]).strip()[:64] if args.get("zone") else None,
+                kind=_safe_enum(args.get("kind", "alert_triggered"), _ALLOWED_KINDS),
+                start_ms=_safe_int(args.get("start_ms"), 0, 0, 3_600_000),
+                end_ms=_safe_int(args.get("end_ms"), 3_601_000, 1, 3_601_000),
             )
         if name == "get_mission_summary":
             return ai_tools.get_mission_summary(con, owner_hash, run_id)
         if name == "compare_analysis_runs":
-            return ai_tools.compare_analysis_runs(con, owner_hash, run_id, str(args.get("other_run_id", "")))
-        return {"error": f"Unknown tool '{name}'"}
-    except Exception as exc:
-        return {"error": str(exc)[:160]}
+            other_id = str(args.get("other_run_id", "")).strip()[:64]
+            if not other_id:
+                return {"error": "Missing other_run_id."}
+            return ai_tools.compare_analysis_runs(con, owner_hash, run_id, other_id)
+        return {"error": f"Unknown tool '{ai_tools.sanitize_untrusted_text(name, 40)}'"}
+    except Exception:
+        logging.exception("Agent tool '%s' execution failed", name)
+        return {"error": "Tool execution failed for the provided parameters."}
 
 
 def _extract_citations(obj: Any, found: list[str]) -> None:

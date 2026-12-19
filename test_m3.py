@@ -181,3 +181,25 @@ class M3Tests(unittest.TestCase):
         self.assertIn("14.0%", ans["answer"])
         self.assertEqual(ans["tokens"]["input"], 300)
 
+    def test_tool_arg_allowlist_blocks_malformed_llm_arguments(self):
+        _mid, rid = self._run_night_yard()
+        with app.transaction(write=False) as con:
+            owner_row = con.execute("SELECT owner_hash FROM mission_control LIMIT 1").fetchone()
+            owner_hash = owner_row[0]
+            # Unknown tool rejected cleanly
+            bad_tool = gemini_client._execute_tool(con, owner_hash, rid, "drop_all_tables", {})
+            self.assertIn("error", bad_tool)
+            # SQLi-like object class rejected by allow-list
+            sqli_obj = gemini_client._execute_tool(
+                con, owner_hash, rid, "get_object_history", {"object_class": "person' OR '1'='1"}
+            )
+            self.assertIn("error", sqli_obj)
+            # Non-dict args rejected cleanly
+            bad_args = gemini_client._execute_tool(con, owner_hash, rid, "search_events", "oops")  # type: ignore[arg-type]
+            self.assertIn("error", bad_args)
+            # Invalid integer bounds coerced safely without crashing
+            safe_ev = gemini_client._execute_tool(
+                con, owner_hash, rid, "search_events", {"start_ms": "not-an-int", "limit": 99999}
+            )
+            self.assertIn("events", safe_ev)
+

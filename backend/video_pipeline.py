@@ -10,6 +10,7 @@ Security controls:
 """
 import importlib.util
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -202,10 +203,11 @@ def _run_job(job: VideoJob) -> None:
             shutil.rmtree(out_dir, ignore_errors=True)
             if job.file_path.exists():
                 job.file_path.unlink(missing_ok=True)
-    except Exception as exc:
+    except Exception:
+        logging.exception("Video processing job %s failed", job.id)
         job.status = "failed"
         job.phase = "error"
-        job.error = str(exc)[:200]
+        job.error = "Video processing failed. Check container integrity and server logs."
     finally:
         # Always clean uploaded file from disk, even on early probe/validation failures
         if job.file_path.exists():
