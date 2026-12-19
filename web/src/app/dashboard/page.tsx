@@ -48,6 +48,13 @@ export default function DashboardPage() {
     refetchInterval: snap?.status === "running" ? 1000 : 5000,
   });
 
+  const { data: summary } = useQuery({
+    queryKey: ["summary", activeRunId],
+    queryFn: () => skyApi.runSummary(activeRunId!),
+    enabled: !!activeRunId,
+    refetchInterval: snap?.status === "running" ? 1500 : 5000,
+  });
+
   const launchMutation = useMutation({
     mutationFn: async () => {
       const created = await skyApi.createMission({
@@ -149,6 +156,23 @@ export default function DashboardPage() {
         <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">
           {(launchMutation.error || controlMutation.error)?.message ??
             "Failed to refresh run snapshot from API."}
+        </div>
+      )}
+
+      {summary?.one_sentence_summary && (
+        <div className="rounded-xl bg-[#101923] border border-cyan-500/35 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-0.5 flex-1 min-w-[260px]">
+            <div className="mono text-[10px] uppercase tracking-wider text-[#22d3ee]">
+              One-Sentence Run Summary
+            </div>
+            <p className="text-sm text-[#f1f5f9] leading-snug">{summary.one_sentence_summary}</p>
+          </div>
+          <Link
+            href="/analyst"
+            className="mono text-[11px] px-3 py-1.5 rounded-lg bg-[#172330] border border-[#223042] hover:border-cyan-400/60 text-cyan-200 whitespace-nowrap"
+          >
+            Ask Follow-up →
+          </Link>
         </div>
       )}
 

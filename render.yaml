@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: skysentinel-api
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/ready
+    envVars:
+      - key: SKY_DB
+        value: /tmp/sky.sqlite
+      - key: SKY_ALLOWED_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

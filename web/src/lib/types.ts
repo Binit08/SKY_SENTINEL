@@ -119,6 +119,7 @@ export interface Incident {
   risk_score: number;
   risk_breakdown: RiskBreakdown;
   uncertainty_notes: string;
+  recommendation?: string;
   zone: string;
   track_id: number | null;
   start_seq: number;
@@ -290,6 +291,7 @@ export interface MissionSummaryReport {
   status: MissionStatus;
   engine_version: string;
   config_hash: string;
+  one_sentence_summary: string;
   total_frames: number;
   analyzed_frames: number;
   unknown_frames: number;
@@ -307,6 +309,7 @@ export interface MissionSummaryReport {
     zone: string;
     citation: string;
     uncertainty_notes: string;
+    recommendation?: string;
   }[];
   telemetry: {
     samples: number;

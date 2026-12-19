@@ -86,6 +86,10 @@ class M3Tests(unittest.TestCase):
         self.assertEqual(summary["total_frames"], 40)
         self.assertGreater(summary["incident_count"], 0)
         self.assertLess(summary["coverage_pct"], 100.0)  # has unknown frames
+        self.assertIn("one_sentence_summary", summary)
+        self.assertIn("night-yard-v1", summary["one_sentence_summary"])
+        self.assertIn("recommendation", summary["top_incidents"][0])
+        self.assertTrue(summary["top_incidents"][0]["recommendation"])
 
         zone = self.client.get(f"/api/runs/{rid}/zone-activity?zone=yard").json()
         self.assertGreater(zone["total_frames"], 0)
@@ -111,6 +115,7 @@ class M3Tests(unittest.TestCase):
 
         # Annotation falls back cleanly without API key and caches on repeat call
         incs = self.client.get(f"/api/runs/{rid}/incidents").json()
+        self.assertTrue(incs[0].get("recommendation"))
         inc_id = incs[0]["id"]
         a1 = self.client.post(f"/api/runs/{rid}/incidents/{inc_id}/annotate").json()
         self.assertEqual(a1["mode"], "deterministic_fallback")

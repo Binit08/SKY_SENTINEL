@@ -69,6 +69,13 @@ export default function ReportsPage() {
               </span>
             </div>
 
+            <div className="rounded-lg bg-[#0b121b] border border-cyan-500/30 px-4 py-3">
+              <div className="mono text-[10px] uppercase text-[#22d3ee] mb-1">
+                One-Sentence Summary
+              </div>
+              <p className="text-sm text-[#f1f5f9]">{report.one_sentence_summary}</p>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-lg bg-[#0b121b] border border-[#223042] p-3">
                 <div className="text-[#64748b] mono text-[10px]">COVERAGE</div>
@@ -116,6 +123,11 @@ export default function ReportsPage() {
                       </span>
                     </div>
                     <div className="mono text-[11px] text-[#22d3ee]">{inc.citation}</div>
+                    {inc.recommendation && (
+                      <div className="text-xs text-[#cbd5e1]">
+                        <span className="text-[#2dd4bf] font-medium">Recommendation:</span> {inc.recommendation}
+                      </div>
+                    )}
                     {inc.uncertainty_notes && (
                       <div className="text-xs text-amber-300/90">{inc.uncertainty_notes}</div>
                     )}

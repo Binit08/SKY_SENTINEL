@@ -313,6 +313,24 @@ def count_events(
     }
 
 
+def recommend_for_rule(rule_id: str, zone: str, uncertainty: str = "") -> str:
+    """Actionable deterministic operator recommendation per rule type."""
+    recs = {
+        "gate_occupancy": f"Review gate footage ({zone}) and verify whether the person is authorized for access.",
+        "loitering": f"Monitor {zone} closely; verify continuous presence and confirm identity via ground patrol.",
+        "restricted_zone": f"Verify access clearance for {zone} immediately and dispatch on-site check if unscheduled.",
+        "after_hours": f"Confirm scheduled after-hours work order for {zone}; escalate if no authorization exists.",
+        "vehicle_intrusion": f"Check dispatch/gate logs for unauthorized vehicle in {zone} and retain evidence clip.",
+        "crowd_formation": f"Assess crowd safety at {zone} and alert site security lead to monitor dispersal.",
+        "low_battery": "Evaluate immediate Return-to-Base (RTB) or dock swap to prevent mid-patrol power loss.",
+        "signal_loss": "Inspect RF/dock link immediately; treat missing frames as an unverified blind spot, not safe.",
+    }
+    base = recs.get(rule_id, f"Review recorded evidence in {zone} and confirm site status.")
+    if uncertainty:
+        return f"{base} Note: verify manually due to tracking/visibility uncertainty."
+    return base
+
+
 def get_mission_summary(
     con: sqlite3.Connection,
     owner_hash: str,
@@ -345,6 +363,37 @@ def get_mission_summary(
     tel = get_telemetry(con, owner_hash, run_id)
     citations = [r["citation"] for r in inc_rows[:12]]
     uncertainties = [r["uncertainty_notes"] for r in inc_rows if r["uncertainty_notes"]]
+    top_inc_dicts = [
+        dict(r, recommendation=recommend_for_rule(r["rule_id"], r["zone"], r["uncertainty_notes"]))
+        for r in inc_rows[:5]
+    ]
+
+    # Crisp one-sentence summary (PDF brownie point) strictly derived from SQL facts.
+    if total_frames == 0:
+        one_sentence = f"Run {run_id} has not indexed any observations yet (insufficient evidence)."
+    elif len(inc_rows) == 0:
+        gap_clause = (
+            f"with {unknown_frames} unknown frame(s) ({coverage_pct}% coverage)"
+            if unknown_frames > 0
+            else "with 100% confirmed visibility"
+        )
+        one_sentence = (
+            f"During the {total_frames}-second {run_row['source_type']} patrol "
+            f"({run_row['scenario'] or 'manual'}), zero security alerts were triggered {gap_clause}."
+        )
+    else:
+        rule_list = ", ".join(f"{k.replace('_', ' ')} ({v})" for k, v in by_rule.items())
+        peak = inc_rows[0]
+        gap_clause = (
+            f" across {coverage_pct}% confirmed visibility ({unknown_frames} unknown gap frame(s))"
+            if unknown_frames > 0
+            else " with full visibility"
+        )
+        one_sentence = (
+            f"Over {total_frames} indexed second(s) in {run_row['scenario'] or 'manual'} "
+            f"({run_row['source_type']}), SkySentinel raised {len(inc_rows)} deduplicated incident(s) "
+            f"— {rule_list} — peaking at risk {peak['risk_score']}/100 ({peak['severity']}){gap_clause}."
+        )
 
     return {
         "run_id": run_id,
@@ -355,6 +404,7 @@ def get_mission_summary(
         "status": run_row["status"],
         "engine_version": run_row["engine_version"],
         "config_hash": run_row["config_hash"],
+        "one_sentence_summary": one_sentence,
         "total_frames": total_frames,
         "analyzed_frames": analyzed_frames,
         "unknown_frames": unknown_frames,
@@ -362,7 +412,7 @@ def get_mission_summary(
         "incident_count": len(inc_rows),
         "incidents_by_rule": by_rule,
         "incidents_by_status": by_status,
-        "top_incidents": [dict(r) for r in inc_rows[:5]],
+        "top_incidents": top_inc_dicts,
         "telemetry": tel,
         "citations": citations,
         "uncertainty_flags": list(dict.fromkeys(uncertainties)),

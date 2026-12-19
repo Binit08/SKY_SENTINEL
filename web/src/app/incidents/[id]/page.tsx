@@ -104,6 +104,12 @@ function IncidentDetailInner() {
               {fmtSeq(inc.start_seq)} → {inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
             </span>
           </div>
+          {inc.recommendation && (
+            <div className="mt-2 rounded-lg bg-[#0b121b] border border-cyan-500/30 px-3 py-2 text-xs text-cyan-100">
+              <span className="mono text-[10px] uppercase text-[#22d3ee] mr-2">Recommended Action:</span>
+              {inc.recommendation}
+            </div>
+          )}
         </div>
         <div className="text-right mono text-xs text-[#94a3b8]">
           <div>ID: {inc.id}</div>

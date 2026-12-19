@@ -163,6 +163,24 @@ export default function AnalystPage() {
                     </div>
                   )}
 
+                  {item.follow_ups && item.follow_ups.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] mono uppercase text-[#64748b]">Suggested Follow-ups</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.follow_ups.map((fq) => (
+                          <button
+                            key={fq}
+                            type="button"
+                            onClick={() => submit(fq)}
+                            className="text-[11px] px-2.5 py-1 rounded-full bg-[#172330] border border-[#223042] text-[#cbd5e1] hover:border-cyan-400 transition-colors"
+                          >
+                            {fq}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="pt-2 border-t border-[#223042] flex flex-wrap items-center gap-2 text-[10px] mono text-[#64748b]">
                     <Wrench className="h-3 w-3" />
                     <span>Tools:</span>

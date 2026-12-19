@@ -186,6 +186,8 @@ def serialize_incident(
     ).fetchone()
     if row is None:
         raise HTTPException(404, "Incident not found")
+    from backend.ai_tools import recommend_for_rule
+
     data: dict[str, Any] = {
         "id": row["id"],
         "run_id": row["run_id"],
@@ -199,6 +201,7 @@ def serialize_incident(
         "risk_score": row["risk_score"],
         "risk_breakdown": json.loads(row["risk_breakdown_json"]),
         "uncertainty_notes": row["uncertainty_notes"],
+        "recommendation": recommend_for_rule(row["rule_id"], row["zone"], row["uncertainty_notes"]),
         "zone": row["zone"],
         "track_id": row["track_id"],
         "start_seq": row["start_seq"],
