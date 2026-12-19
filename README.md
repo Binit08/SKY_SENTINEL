@@ -1,8 +1,24 @@
-# SkySentinel AI · Autonomous Drone Security Analyst Platform
+# SkySentinel — Drone Security Intelligence Platform
 
 Built for the **FlytBase Agentic AI Engineer** hiring assignment.
 
-SkySentinel AI ingests drone patrol telemetry and frame observations, reasons temporally across track-ID switches and feed gaps, triggers deterministic security/safety alerts with 100-pt explainable risk scores, indexes every frame for time/object search, and provides evidence-backed citations and operator recommendations — **working fully offline without external API keys**, with optional bounded Gemini enrichment.
+SkySentinel turns drone patrol telemetry and recorded site video into **evidence-backed, deduplicated security incidents** with explainable 100-pt priority scores, plain-language operator recommendations, synchronized video replay, and natural-language Q&A powered by **Gemini 2.5 Flash function calling** over 10 validated, read-only SQL tools. All critical alerts, risk scoring, and summaries run **100% deterministically offline** even without an API key.
+
+---
+
+## Bundled Scenarios (6 Live Out of the Box)
+| Scenario | Source | Length | Contents / Detections | Incidents |
+|---|---|---|---|---:|
+| `outdoor-real-v1` | Recorded (YOLO11n + ByteTrack) | 54 s | `17 person, 8 car, 4 bicycle, 1 motorcycle` | 1 (`restricted_zone`) |
+| `people-flow-real-v1` | Recorded (YOLO11n + ByteTrack) | 50 s | `34 person` | 2 (`restricted_zone`) |
+| `worker-zone-real-v1` | Recorded (YOLO11n + ByteTrack) | 35 s | `25 person` | 2 (`restricted_zone`) |
+| `gate-walk-real-v1` | Recorded (YOLO11n + ByteTrack) | 40 s | `29 person` | 0 *(normal/negative clip)* |
+| `night-yard-v1` | Simulated (1 frame/s) | 40 s | Overnight patrol (02:15 IST) | 7 *(all overnight rules)* |
+| `north-gate-v1` | Simulated (1 frame/s) | 25 s | Daytime gate patrol (ID switch + gap) | 1 (`gate_occupancy`) |
+
+Real source videos come from `intel-iot-devkit/sample-videos` and are pre-processed into compact H.264 clips (`web/public/demo/*.mp4`, ~7.5 MB total) + JSON detections (`scenarios/prerecorded/*.json`).
+
+---
 
 ## Quick Start (Local)
 
@@ -11,54 +27,75 @@ SkySentinel AI ingests drone patrol telemetry and frame observations, reasons te
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+# Optional: create .env from .env.example to enable live Gemini 2.5 Flash tool calling
 python -m uvicorn app:app --host 127.0.0.1 --port 8100
 ```
-- Legacy console: http://127.0.0.1:8100/
-- Interactive OpenAPI docs: http://127.0.0.1:8100/docs
+- Interactive OpenAPI docs: `http://127.0.0.1:8100/docs`
+- Health check: `http://127.0.0.1:8100/api/health`
 
-### 2. Frontend Command Center (Next.js 15 + TypeScript + Tailwind)
+### 2. Frontend (Next.js 15 + TypeScript + Tailwind v4)
 ```bash
 cd web
 npm install
 npm run dev
+# Or run production build:
+# npm run build && npm run start
 ```
-Open **http://127.0.0.1:3000/dashboard**.
+Open **`http://127.0.0.1:3000`**. Next.js rewrites `/api/*`, `/health/*`, and `/missions/*` to `BACKEND_ORIGIN` (`http://127.0.0.1:8100`) so session cookies remain first-party (`HttpOnly`, `SameSite=Strict`).
 
-Next.js rewrites `/api/*`, `/health/*`, and `/missions/*` to `http://127.0.0.1:8100` so session cookies remain first-party (`HttpOnly`, `SameSite=Strict`).
-
-## Application Pages (10/10)
-1. `/dashboard` — Command Center (KPIs, one-sentence summary, live canvas feed, active alerts, battery/altitude chart)
-2. `/monitoring` — Live Monitoring (server-owned 1 Hz patrol, polygon zone drawing, telemetry, frame index, bounded FFmpeg video upload)
-3. `/incidents` — Incident Center (severity/status/zone filters, risk scores, citations)
-4. `/incidents/[id]` — Incident Intelligence (100-pt risk breakdown, recommendation, uncertainty notes, before/during/after frame evidence, `If-Match` lifecycle controls, append-only audit trail)
-5. `/analyst` — AI Investigator (natural-language Q&A backed by 10 read-only SQL tools, clickable follow-ups & citations, grounded `insufficient_evidence` refusal)
-6. `/replay` — Mission Replay (frame-by-frame scrubber locked to original frozen config, jump-to-incident markers)
-7. `/simulation` — Simulation Lab (re-run alternate rules/thresholds/dedup on recorded data without mutating original run, side-by-side Recharts diff)
-8. `/analytics` — Analytics & Performance Lab (live charts from reproducible `evals/results/latest.json`)
-9. `/reports` — Reports (one-sentence summary, coverage, recommendations, disclosed uncertainty, print/PDF export)
-10. `/settings` — Settings (rule thresholds, after-hours schedule, IANA timezone, rule & dedup switches, health status)
-
-## Testing & Benchmarks
+### Optional: Re-process Local Video with YOLO11n + ByteTrack
 ```bash
-# Run full backend test suite (28+ tests)
-.venv/bin/python -m unittest test_app test_v2 test_m3 test_m4 -v
+python -m pip install -r requirements-cv.txt
+PYTHONPATH=. python scripts/process_video_yolo.py \
+  --input samples/your-clip.mp4 --name my-clip-v1 --max-seconds 40
+```
+Any JSON written to `scenarios/prerecorded/` loads automatically into `GET /api/scenarios`.
 
-# Re-generate reproducible benchmark metrics (evals/results/latest.json)
+---
+
+## Application Pages (Hero `/` + 10 Operational Routes)
+1. **`/`** — Editorial landing hero with mouse-reactive CAD quadcopter & KPI strip
+2. **`/dashboard`** — Recording/patrol launcher, summary, KPIs, site view & video, incidents list, telemetry chart *(drone/simulated only)*
+3. **`/monitoring`** — Run-follow video & overlay sync, timeline playhead, Draw Zone tool (3+ corners), filtered samples, technical details drawer
+4. **`/incidents`** — Filterable incident center (status, severity, zone) with readable activity/incident states
+5. **`/incidents/[id]`** — Priority breakdown, recommendation, uncertainty notes, footage around the incident, status workflow, Generate AI Note, status history
+6. **`/analyst`** — Grounded Investigator Q&A (exact-time `MM:SS` support, deduplicated incident links, `insufficient_evidence` refusals, expandable tool trace)
+7. **`/replay`** — Synced video + overlay scrubber (`?run=&seq=` durable links), seeking indicator, incident jump markers, sample details
+8. **`/simulation`** — Test alternate alert settings on recorded data without changing the original; saved immutable analyses
+9. **`/analytics`** — Reproducible benchmark charts from `evals/results/latest.json` with qualified summary & expandable raw JSON
+10. **`/reports`** — Printable/PDF report with summary, sampled availability, grouped shared recommendations, and high-contrast `@media print`
+11. **`/settings`** — Alert thresholds, 24-hour site-time schedule, rule switches, grouping toggle, system status
+
+---
+
+## Testing, Benchmarks & Build
+```bash
+# Full backend test suite (35 passing tests)
+.venv/bin/python -m unittest test_app test_v2 test_m3 test_m4
+
+# Regenerate measured benchmarks -> evals/results/latest.json
 .venv/bin/python -m evals.run_benchmarks
 
-# Frontend typecheck & production build
+# Frontend typecheck & production build (14/14 routes)
 cd web && npm run typecheck && npm run build
 ```
 
-## Key Docs
-- [SUBMISSION_REPORT.md](SUBMISSION_REPORT.md) — Complete assignment report (exportable to PDF / Google Doc)
-- [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — 6:30 voiced walkthrough script (80% demo / 20% process)
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Architecture review & invariants
-- [PROJECT_SPEC.md](PROJECT_SPEC.md) — Structured project specification
-- [backend/postgres_schema.sql](backend/postgres_schema.sql) — Production Supabase/PostgreSQL parity schema
+---
 
-## Honest Limitations & Labeling
-- Built-in scenarios (`north-gate-v1`, `night-yard-v1`) are **simulated** 1 Hz text/telemetry observations clearly badged in the UI.
-- Real video upload extracts and indexes frames via FFmpeg (`.mp4/.mov/.webm/.mkv`, max 50 MB). YOLO11n object detection is optional: without `ultralytics`, uploaded clips run in honest index-only mode without fabricating detections.
-- Without `GEMINI_API_KEY`, `/analyst` and incident annotations execute via deterministic SQL tool routing and rule mapping (`mode: "deterministic_sql"` / `"deterministic_fallback"`).
-- Raw tracker IDs are scoped per run and never treated as confirmed persistent identities.
+## Documentation Index
+- **[PRD.md](PRD.md)** — Product Requirements Document (goals, non-goals, FR/NFR, acceptance criteria)
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Original architecture review, invariants & target production design
+- **[SUBMISSION_REPORT.md](SUBMISSION_REPORT.md)** — FlytBase assignment report (ready for PDF / Google Doc export)
+- **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** — 6:30 voiced walkthrough script (~80% demo / ~20% process)
+- **[DEPLOYMENT.md](DEPLOYMENT.md)** — Render (Docker) + Vercel deployment guide & cloud limitations
+- **[SECURITY.md](SECURITY.md)** — Implemented web/API/OWASP AI controls & honest known gaps
+- **[PROJECT_SPEC.md](PROJECT_SPEC.md)** — Initial project specification
+- **[backend/postgres_schema.sql](backend/postgres_schema.sql)** — *Unconnected* future PostgreSQL migration schema (live runtime uses **SQLite**)
+
+---
+
+## Honest Runtime Notes
+- **Database:** Live runtime uses **SQLite** (`sky.sqlite` locally, `/tmp/sky.sqlite` on Render). `backend/postgres_schema.sql` is a future migration artifact and is **not connected at runtime**.
+- **Sources:** `outdoor-real-v1`, `people-flow-real-v1`, `worker-zone-real-v1`, and `gate-walk-real-v1` are **prerecorded fixed-camera clips** processed offline with YOLO11n + ByteTrack (1 frame/s index). `north-gate-v1` and `night-yard-v1` are **simulated** 1 frame/s patrols.
+- **No identity or intent:** Track IDs are provisional only; identity, authorization, and intent questions return `insufficient_evidence`.
+- **Upload UI removed:** The hosted slim Docker image omits PyTorch/`ultralytics`, so arbitrary video upload was removed from `/monitoring` in favor of the 4 bundled real clips (the backend upload endpoint remains tested by `test_m4.py`).
