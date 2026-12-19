@@ -26,7 +26,7 @@ function IncidentDetailInner() {
 
   const activeEvId = selectedEventId ?? inc?.evidence?.[0]?.id ?? null;
 
-  const { data: bundle } = useQuery({
+  const { data: bundle, isLoading: bundleLoading } = useQuery({
     queryKey: ["evidence", runId, activeEvId],
     queryFn: () => skyApi.evidenceBundle(runId, activeEvId!, 2),
     enabled: !!runId && !!activeEvId,
@@ -265,22 +265,55 @@ function IncidentDetailInner() {
               {annotateMutation.error.message}
             </div>
           )}
-          {annotateMutation.data && (
-            <div className="rounded-lg bg-[#121212] border border-orange-500/30 p-3 text-xs space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2 mono text-[11px]">
-                <span className="text-[#f05a1f] uppercase">
-                  AI Annotation · {annotateMutation.data.mode}
-                </span>
-                <span className="text-[#b4b4bc]">
-                  status={annotateMutation.data.status} · finding={annotateMutation.data.finding} · rec={annotateMutation.data.recommendation}
-                </span>
+          {annotateMutation.data && (() => {
+            const note = annotateMutation.data;
+            const findingText: Record<string, string> = {
+              restricted_entry: "activity inside a restricted area",
+              gate_occupancy: "extended presence at the gate",
+              loitering: "extended stay in one zone",
+              vehicle_intrusion: "vehicle inside a monitored or restricted area",
+              after_hours_activity: "activity outside scheduled hours",
+              crowd_formation: "multiple people gathered above the threshold",
+              low_battery: "low drone battery",
+              signal_loss: "unavailable footage or signal loss",
+              unknown: "alert activity requiring manual review",
+            };
+            const recText: Record<string, string> = {
+              verify_access: "check whether entry was authorized and send an on-site team if unscheduled.",
+              monitor_closely: "continue monitoring the area for further activity.",
+              dispatch_patrol: "dispatch an on-site security check.",
+              rtb_battery: "plan a return-to-base or battery swap.",
+              check_link: "inspect the camera or drone link and treat missing footage as unverified.",
+              review_footage: "review the recorded clip manually.",
+              none: "review the incident details manually.",
+            };
+            const readableFinding = findingText[note.finding] ?? note.finding.replace(/_/g, " ");
+            const readableRec = recText[note.recommendation] ?? note.recommendation.replace(/_/g, " ");
+            return (
+              <div className="rounded-lg bg-[#121212] border border-orange-500/30 p-3 text-xs space-y-2">
+                <div className="text-[#f5f5f4] leading-relaxed">
+                  <strong>AI note:</strong>{" "}
+                  {note.status === "supported"
+                    ? `Consistent with the retrieved records for ${readableFinding}.`
+                    : `Insufficient evidence to verify ${readableFinding} from the retrieved records.`}{" "}
+                  Suggested action: {readableRec}
+                </div>
+                <div className="text-[11px] text-[#b4b4bc]">
+                  Model-assisted summary based on {note.evidence_ids.length} linked{" "}
+                  {note.evidence_ids.length === 1 ? "event record" : "event records"} — not independent confirmation.
+                </div>
+                <details className="text-[11px] text-[#8e8e98]">
+                  <summary className="cursor-pointer hover:text-[#f5f5f4] select-none">
+                    Technical details
+                  </summary>
+                  <div className="mono mt-1 space-y-0.5">
+                    <div>mode={note.mode} · status={note.status} · finding={note.finding} · rec={note.recommendation}</div>
+                    <div>evidence_ids: [{note.evidence_ids.join(", ") || "none"}] · est. cost: ${note.cost_usd.toFixed(6)}</div>
+                  </div>
+                </details>
               </div>
-              <div className="mono text-[11px] text-[#b4b4bc]">
-                evidence_ids: [{annotateMutation.data.evidence_ids.join(", ") || "none"}] · cost: $
-                {annotateMutation.data.cost_usd.toFixed(6)}
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       </div>
 
@@ -305,7 +338,9 @@ function IncidentDetailInner() {
             ))}
           </div>
         </div>
-        {bundle ? (
+        {bundleLoading && !!activeEvId ? (
+          <div className="text-xs text-[#b4b4bc] py-4">Loading footage around the incident…</div>
+        ) : bundle ? (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

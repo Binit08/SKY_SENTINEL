@@ -194,19 +194,27 @@ export default function SimulationPage() {
                 <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
                   <div className="text-[#b4b4bc] text-[11px]">ORIGINAL</div>
                   <div className="text-xl font-semibold mt-1">{diff.run_a.incident_count}</div>
-                  <div className="text-[#b4b4bc] text-[11px]">avg score {diff.run_a.avg_risk_score}</div>
+                  <div className="text-[#b4b4bc] text-[11px]">
+                    {diff.run_a.incident_count > 0 ? `avg score ${diff.run_a.avg_risk_score}` : "avg score N/A (no alerts)"}
+                  </div>
                 </div>
                 <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
                   <div className="text-[#b4b4bc] text-[11px]">NEW SETTINGS</div>
                   <div className="text-xl font-semibold mt-1 text-[#f05a1f]">{diff.run_b.incident_count}</div>
-                  <div className="text-[#b4b4bc] text-[11px]">avg score {diff.run_b.avg_risk_score}</div>
+                  <div className="text-[#b4b4bc] text-[11px]">
+                    {diff.run_b.incident_count > 0 ? `avg score ${diff.run_b.avg_risk_score}` : "avg score N/A (no alerts)"}
+                  </div>
                 </div>
                 <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
                   <div className="text-[#b4b4bc] text-[11px]">CHANGE</div>
                   <div className="text-xl font-semibold mt-1 text-emerald-300">
                     {diff.delta.incident_count > 0 ? `+${diff.delta.incident_count}` : diff.delta.incident_count}
                   </div>
-                  <div className="text-[#b4b4bc] text-[11px]">avg Δ {diff.delta.avg_risk_score}</div>
+                  <div className="text-[#b4b4bc] text-[11px]">
+                    {diff.run_a.incident_count > 0 && diff.run_b.incident_count > 0
+                      ? `avg Δ ${diff.delta.avg_risk_score}`
+                      : "avg Δ N/A"}
+                  </div>
                 </div>
               </div>
 

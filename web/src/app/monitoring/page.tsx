@@ -23,7 +23,10 @@ export default function MonitoringPage() {
   const [drawingMode, setDrawingMode] = useState(false);
   const [objectFilter, setObjectFilter] = useState("");
   const [inspectedSeq, setInspectedSeq] = useState<number | null>(null);
+  const [videoTimeS, setVideoTimeS] = useState<number>(0);
+  const [videoPlaying, setVideoPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const programmaticSeekRef = useRef(false);
   const lastSyncedCursorRef = useRef<number>(-1);
 
   const { data: scenarios } = useQuery({
@@ -70,8 +73,13 @@ export default function MonitoringPage() {
   };
 
   const syncFromVideo = () => {
+    if (programmaticSeekRef.current) {
+      programmaticSeekRef.current = false;
+      return;
+    }
     const vid = videoRef.current;
     if (!vid || allFrames.length === 0) return;
+    setVideoTimeS(vid.currentTime);
     const tMs = vid.currentTime * 1000;
     let best = allFrames[0].seq;
     for (const f of allFrames) {
@@ -83,7 +91,8 @@ export default function MonitoringPage() {
 
   const defaultZones =
     scenarios?.find((s) => s.name === selectedScenario)?.zones ?? [];
-  const zones = snap?.zones ?? customZones ?? defaultZones;
+  // Prefer user-drawn customZones immediately so saved zones are visibly displayed right away
+  const zones = customZones ?? snap?.zones ?? defaultZones;
 
   const startNew = useMutation({
     mutationFn: async () => {
@@ -145,6 +154,32 @@ export default function MonitoringPage() {
       ? frameMap.get(inspectedSeq) ?? snap?.latest_frame ?? null
       : snap?.latest_frame ?? null;
   const playheadSeq = activeFrame?.seq ?? null;
+
+  // Automatically follow the analysis position when not manually inspecting and video isn't actively playing
+  useEffect(() => {
+    if (inspectedSeq !== null || videoPlaying || playheadSeq === null) return;
+    const vid = videoRef.current;
+    if (!vid || !vid.paused) return;
+    const targetF = frameMap.get(playheadSeq);
+    const targetSec = targetF ? (targetF.pts_ms ?? targetF.seq * 1000) / 1000 : playheadSeq;
+    if (Math.abs(vid.currentTime - targetSec) > 0.35) {
+      try {
+        programmaticSeekRef.current = true;
+        vid.currentTime = targetSec;
+        setVideoTimeS(targetSec);
+      } catch {
+        programmaticSeekRef.current = false;
+      }
+    }
+  }, [inspectedSeq, playheadSeq, videoPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const videoAligned = playheadSeq !== null && Math.abs(videoTimeS - playheadSeq) <= 1.25;
+  const videoStatusText =
+    inspectedSeq !== null
+      ? `Manual inspection · ${fmtSeq(playheadSeq ?? 0)}`
+      : videoAligned
+      ? "Following analysis · 1 frame/s"
+      : `Video at ${fmtSeq(Math.floor(videoTimeS))} · Analysis at ${fmtSeq(playheadSeq ?? 0)}`;
   const dropdownMismatch = !!snap?.scenario && snap.scenario !== selectedScenario;
   const isClearEndFrame =
     activeFrame?.object === "empty" && snap?.status === "complete" && inspectedSeq === null;
@@ -254,8 +289,17 @@ export default function MonitoringPage() {
 
       {dropdownMismatch && (
         <div className="border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
-          Feed currently shows <strong className="mono">{snap?.scenario}</strong>. Click{" "}
-          <strong>Switch &amp; Launch</strong> to start <strong className="mono">{selectedScenario}</strong>.
+          Feed currently shows <strong>{scenarioDisplayName(snap?.scenario ?? "")}</strong>. Click{" "}
+          <strong>Switch &amp; Launch</strong> to open <strong>{scenarioDisplayName(selectedScenario, selectedMeta?.title)}</strong>.
+        </div>
+      )}
+
+      {customZones && (
+        <div className="border border-orange-500/35 bg-orange-500/10 px-3.5 py-2 text-xs text-[#ffd4c2] flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Custom zone saved ({customZones.length} zones shown). Existing recorded alerts are unchanged — click{" "}
+            <strong>New Patrol</strong> to analyze with the updated zones.
+          </span>
         </div>
       )}
 
@@ -310,7 +354,9 @@ export default function MonitoringPage() {
                 <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
                   <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
                     <span className="text-[#f05a1f]">Recorded Footage</span>
-                    <span className="text-[#b4b4bc]">Synced · 1 frame per second</span>
+                    <span className={videoAligned || inspectedSeq !== null ? "text-[#b4b4bc]" : "text-amber-300"}>
+                      {videoStatusText}
+                    </span>
                   </div>
                   <video
                     ref={videoRef}
@@ -319,12 +365,22 @@ export default function MonitoringPage() {
                     muted
                     loop
                     playsInline
+                    onPlay={() => setVideoPlaying(true)}
+                    onPause={() => setVideoPlaying(false)}
                     onSeeked={syncFromVideo}
-                    onTimeUpdate={syncFromVideo}
+                    onTimeUpdate={() => {
+                      const vid = videoRef.current;
+                      if (!vid) return;
+                      setVideoTimeS(vid.currentTime);
+                      if (!vid.paused) syncFromVideo();
+                    }}
                     onLoadedMetadata={() => {
-                      if (videoRef.current && inspectedSeq !== null) {
-                        const f = allFrames.find((x) => x.seq === inspectedSeq);
-                        videoRef.current.currentTime = f ? (f.pts_ms ?? f.seq * 1000) / 1000 : inspectedSeq;
+                      if (videoRef.current && playheadSeq !== null) {
+                        const f = allFrames.find((x) => x.seq === playheadSeq);
+                        const sec = f ? (f.pts_ms ?? f.seq * 1000) / 1000 : playheadSeq;
+                        programmaticSeekRef.current = true;
+                        videoRef.current.currentTime = sec;
+                        setVideoTimeS(sec);
                       }
                     }}
                     className="w-full h-[254px] object-contain bg-black"
@@ -400,7 +456,14 @@ export default function MonitoringPage() {
               </summary>
               <div className="grid grid-cols-2 gap-2 text-xs mono mt-2">
                 {[
-                  ["ALTITUDE", activeFrame ? `${activeFrame.altitude_m} m` : "—"],
+                  [
+                    "ALTITUDE",
+                    snap?.source_type === "prerecorded"
+                      ? "N/A (fixed camera)"
+                      : activeFrame
+                      ? `${activeFrame.altitude_m} m`
+                      : "—",
+                  ],
                   ["BATTERY", batteryText],
                   ["HEADING", headingText],
                   ["SPEED", speedText],

@@ -538,7 +538,20 @@ def _run_gemini_tool_agent(
                     if not answer_text:
                         return None
                     low = answer_text.lower()
-                    status = "insufficient_evidence" if "insufficient evidence" in low else "supported"
+                    q_low = question.lower()
+                    asks_speculative = any(
+                        w in q_low for w in ("who ", "identity", "name of", "intent", "why did", "license plate", "plate number", "authorized")
+                    )
+                    # Only mark insufficient_evidence when the asked question lacks evidence
+                    # (not when a grounded answer adds a routine disclaimer about identity/intent).
+                    if asks_speculative:
+                        status = "insufficient_evidence"
+                    elif not collected_citations and summary["total_frames"] == 0:
+                        status = "insufficient_evidence"
+                    elif low.startswith("insufficient evidence") or "no recorded observations" in low:
+                        status = "insufficient_evidence"
+                    else:
+                        status = "supported"
                     est_cost = _estimate_cost(total_in, total_out)
                     # Record real agent token/cost usage for per-run & daily budget tracking
                     try:

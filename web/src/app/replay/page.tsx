@@ -282,7 +282,7 @@ function ReplayInner() {
                   <div>
                     Sample #{currentFrame.seq} · zone={currentFrame.zone} · track=
                     {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "none"} · alt=
-                    {currentFrame.altitude_m}m
+                    {snap?.source_type === "prerecorded" ? "N/A (fixed camera)" : `${currentFrame.altitude_m}m`}
                   </div>
                   {snap?.model_version && <div>Detector: {snap.model_version}</div>}
                   {currentFrame.detections && currentFrame.detections.length > 0 && (
