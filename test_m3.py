@@ -127,3 +127,57 @@ class M3Tests(unittest.TestCase):
         self.addCleanup(other.close)
         self.assertEqual(other.get(f"/api/runs/{rid}/summary").status_code, 404)
         self.assertEqual(other.post(f"/api/runs/{rid}/questions", json={"question": "summary"}).status_code, 404)
+
+    def test_native_gemini_tool_calling_loop(self):
+        _mid, rid = self._run_night_yard()
+
+        class FakeResp:
+            status_code = 200
+            def __init__(self, payload):
+                self._payload = payload
+            def json(self):
+                return self._payload
+
+        turns = [
+            FakeResp({
+                "usageMetadata": {"promptTokenCount": 120, "candidatesTokenCount": 24},
+                "candidates": [{
+                    "content": {
+                        "parts": [{"functionCall": {"name": "get_telemetry", "args": {}}}]
+                    }
+                }],
+            }),
+            FakeResp({
+                "usageMetadata": {"promptTokenCount": 180, "candidatesTokenCount": 36},
+                "candidates": [{
+                    "content": {
+                        "parts": [{"text": "Lowest battery was 14.0% with 4 signal-lost samples."}]
+                    }
+                }],
+            }),
+        ]
+        turn_iter = iter(turns)
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def post(self, *args, **kwargs):
+                return next(turn_iter)
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "fake-unit-test-key"}, clear=False):
+            with patch.object(gemini_client.httpx, "Client", FakeClient):
+                ans = self.client.post(
+                    f"/api/runs/{rid}/questions",
+                    json={"question": "Check the battery and signal health."},
+                ).json()
+
+        self.assertEqual(ans["mode"], "gemini_agent")
+        self.assertEqual(ans["tools_used"], ["get_telemetry"])
+        self.assertEqual(len(ans["agent_steps"]), 1)
+        self.assertIn("14.0%", ans["answer"])
+        self.assertEqual(ans["tokens"]["input"], 300)
+

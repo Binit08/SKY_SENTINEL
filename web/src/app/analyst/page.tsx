@@ -130,9 +130,22 @@ export default function AnalystPage() {
                       >
                         {item.status}
                       </span>
-                      <span className="px-2 py-0.5 rounded border border-[#223042] text-[#94a3b8]">
-                        {item.mode}
+                      <span
+                        className={`px-2 py-0.5 rounded border ${
+                          item.mode === "gemini_agent"
+                            ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-200"
+                            : "border-[#223042] text-[#94a3b8]"
+                        }`}
+                      >
+                        {item.mode === "gemini_agent"
+                          ? `GEMINI AGENT · ${item.model ?? "flash"}`
+                          : item.mode}
                       </span>
+                      {item.tokens && (
+                        <span className="px-2 py-0.5 rounded border border-[#223042] text-[#94a3b8]">
+                          {item.tokens.input + item.tokens.output} tok
+                        </span>
+                      )}
                       <span className="px-2 py-0.5 rounded border border-[#223042] text-[#94a3b8]">
                         cov {item.coverage_pct}%
                       </span>
@@ -160,6 +173,21 @@ export default function AnalystPage() {
                           </Link>
                         ))}
                       </div>
+                    </div>
+                  )}
+
+                  {item.agent_steps && item.agent_steps.length > 0 && (
+                    <div className="rounded-lg bg-[#0b121b] border border-cyan-500/25 p-3 space-y-1.5">
+                      <div className="text-[10px] mono uppercase tracking-wider text-[#22d3ee]">
+                        Live Agent Tool-Call Trace ({item.agent_steps.length} step{item.agent_steps.length === 1 ? "" : "s"})
+                      </div>
+                      {item.agent_steps.map((s, si) => (
+                        <div key={si} className="mono text-[11px] text-[#cbd5e1] flex flex-wrap gap-2">
+                          <span className="text-[#2dd4bf]">#{si + 1} {s.tool}</span>
+                          <span className="text-[#94a3b8]">{JSON.stringify(s.args)}</span>
+                          <span className="text-[#64748b]">→ {s.summary}</span>
+                        </div>
+                      ))}
                     </div>
                   )}
 

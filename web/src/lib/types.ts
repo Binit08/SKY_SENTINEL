@@ -260,14 +260,21 @@ export interface EvidenceBundle {
 export interface AnalystAnswer {
   run_id: string;
   question: string;
-  mode: "deterministic_sql" | "gemini_grounded";
+  mode: "deterministic_sql" | "gemini_grounded" | "gemini_agent";
+  model?: string;
   status: "supported" | "insufficient_evidence";
   answer: string;
   citations: string[];
   follow_ups: string[];
   tools_used: string[];
+  agent_steps?: {
+    tool: string;
+    args: Record<string, unknown>;
+    summary: string;
+  }[];
   coverage_pct: number;
   cost_usd?: number;
+  tokens?: { input: number; output: number };
 }
 
 export interface IncidentAnnotation {
