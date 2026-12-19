@@ -2,3 +2,9 @@
 .venv/
 __pycache__/
 *.sqlite*
+.pytest_cache/
+node_modules/
+web/.next/
+web/out/
+uploads/
+.DS_Store

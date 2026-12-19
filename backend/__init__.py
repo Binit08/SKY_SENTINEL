@@ -1,0 +1,1 @@
+"""SkySentinel modular monolith backend."""
