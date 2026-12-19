@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
+  Bot,
+  FileText,
   Film,
   LayoutDashboard,
   Radar,
@@ -21,7 +23,9 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
   { href: "/monitoring", label: "Live Monitoring", icon: Radar },
   { href: "/incidents", label: "Incidents", icon: AlertTriangle },
+  { href: "/analyst", label: "AI Investigator", icon: Bot },
   { href: "/replay", label: "Mission Replay", icon: Film },
+  { href: "/reports", label: "Reports", icon: FileText },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

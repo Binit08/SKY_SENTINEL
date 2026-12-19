@@ -15,7 +15,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend import ai_tools
 from backend import db as db_mod
+from backend import gemini_client
 from backend import service
 from backend.incidents import apply_incident_action, serialize_incident
 from backend.models import Frame, IncidentActionRequest, MissionCreate, RerunRequest
@@ -170,19 +174,14 @@ def create_app() -> FastAPI:
                 con.execute("SELECT 1").fetchone()
         except sqlite3.Error:
             db_ok = False
-        gemini_configured = bool(os.getenv("GEMINI_API_KEY"))
         return {
             "status": "ok" if db_ok else "degraded",
             "database": "connected" if db_ok else "unavailable",
             "engine_version": ENGINE_VERSION,
-            "ai_provider": {
-                "name": "gemini",
-                "configured": gemini_configured,
-                "status": "deferred_m3" if gemini_configured else "unavailable_deterministic_only",
-            },
+            "ai_provider": gemini_client.provider_status(),
             "video_pipeline": {
                 "status": "deferred_m4",
-                "note": "Deterministic simulated scenarios active in M1.",
+                "note": "Deterministic simulated scenarios active.",
             },
         }
 
@@ -598,5 +597,71 @@ def create_app() -> FastAPI:
         key = _owner(request)
         with _tx() as con:
             return service.compare_runs(con, key, run_id, other_run_id)
+
+    # ── M3: Agentic AI, Grounded Investigation & Reports ─────────────────────
+    class QuestionRequest(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        question: str = Field(min_length=2, max_length=500)
+
+    @app.get("/api/runs/{run_id}/tools")
+    def list_ai_tools(run_id: str, request: Request):
+        key = _owner(request)
+        with _tx() as con:
+            service.get_run_row(con, run_id, key)
+        return {
+            "tools": [
+                "search_events",
+                "search_frames",
+                "get_object_history",
+                "get_incident_details",
+                "get_frame_evidence",
+                "get_zone_activity",
+                "get_telemetry",
+                "count_events",
+                "get_mission_summary",
+                "compare_analysis_runs",
+            ]
+        }
+
+    @app.get("/api/runs/{run_id}/summary")
+    def get_run_summary(run_id: str, request: Request):
+        key = _owner(request)
+        with _tx() as con:
+            return ai_tools.get_mission_summary(con, key, run_id)
+
+    @app.get("/api/runs/{run_id}/zone-activity")
+    def get_zone_activity_endpoint(
+        run_id: str,
+        request: Request,
+        zone: str = Query(..., min_length=1, max_length=64),
+        start_ms: int = Query(0, ge=0),
+        end_ms: int = Query(3_601_000, ge=0),
+    ):
+        key = _owner(request)
+        with _tx() as con:
+            return ai_tools.get_zone_activity(con, key, run_id, zone, start_ms, end_ms)
+
+    @app.get("/api/runs/{run_id}/object-history")
+    def get_object_history_endpoint(
+        run_id: str,
+        request: Request,
+        object: str = Query(..., min_length=1, max_length=32),
+        zone: str | None = Query(None, max_length=64),
+    ):
+        key = _owner(request)
+        with _tx() as con:
+            return ai_tools.get_object_history(con, key, run_id, object, zone)
+
+    @app.post("/api/runs/{run_id}/questions")
+    def ask_analyst(run_id: str, body: QuestionRequest, request: Request):
+        key = _owner(request)
+        with _tx(write=True) as con:
+            return gemini_client.answer_question(con, key, run_id, body.question)
+
+    @app.post("/api/runs/{run_id}/incidents/{inc_id}/annotate")
+    def annotate_run_incident(run_id: str, inc_id: str, request: Request):
+        key = _owner(request)
+        with _tx(write=True) as con:
+            return gemini_client.annotate_incident(con, key, run_id, inc_id)
 
     return app

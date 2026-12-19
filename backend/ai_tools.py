@@ -1,0 +1,378 @@
+"""Validated, session-scoped, read-only SQL tools for SkySentinel AI Investigator.
+
+Security & anti-hallucination invariants:
+- Every tool validates ownership via service.get_run_row(con, run_id, owner_hash).
+- Parameterized SQL only; zero arbitrary SQL execution.
+- Exact counts come from SQL aggregates, never from top-k candidate lists.
+- Frame text/descriptions are untrusted data and sanitized before any LLM prompt.
+- Track IDs are explicitly reported as provisional (never persistent identities).
+"""
+import json
+import re
+import sqlite3
+from typing import Any
+
+from fastapi import HTTPException
+
+from backend import service
+from backend.incidents import serialize_incident
+from backend.rules import format_ts_ms
+
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def sanitize_untrusted_text(text: str, max_len: int = 200) -> str:
+    """Strip control characters and truncate untrusted frame/video text."""
+    cleaned = _CTRL_RE.sub(" ", str(text or "")).strip()
+    if len(cleaned) > max_len:
+        cleaned = cleaned[:max_len] + "…"
+    return cleaned
+
+
+def search_events(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    rule_id: str | None = None,
+    zone: str | None = None,
+    kind: str | None = None,
+    severity: str | None = None,
+    start_ms: int = 0,
+    end_ms: int = 3_601_000,
+    limit: int = 50,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    limit = max(1, min(100, int(limit)))
+    sql = "SELECT * FROM events WHERE run_id=? AND start_pts_us>=? AND start_pts_us<?"
+    args: list[Any] = [run_id, max(0, int(start_ms)) * 1000, max(1, int(end_ms)) * 1000]
+    if rule_id:
+        sql += " AND rule_id=?"
+        args.append(rule_id)
+    if zone:
+        sql += " AND zone=?"
+        args.append(zone)
+    if kind:
+        sql += " AND kind=?"
+        args.append(kind)
+    if severity:
+        sql += " AND severity=?"
+        args.append(severity)
+    rows = con.execute(sql + " ORDER BY start_pts_us, start_seq LIMIT ?", (*args, limit)).fetchall()
+    items = [
+        {
+            "id": r["id"],
+            "rule_id": r["rule_id"],
+            "kind": r["kind"],
+            "severity": r["severity"],
+            "zone": r["zone"],
+            "track_id": r["track_id"],
+            "start_seq": r["start_seq"],
+            "end_seq": r["end_seq"],
+            "time_range": f"{format_ts_ms(r['start_pts_us'])}–{format_ts_ms(r['end_pts_us'])}",
+            "observed_ms": r["observed_ms"],
+            "gap_count": r["gap_count"],
+            "uncertainty": r["uncertainty"],
+            "summary": sanitize_untrusted_text(r["summary"]),
+            "citation": r["citation"],
+        }
+        for r in rows
+    ]
+    return {"run_id": run_id, "count": len(items), "events": items}
+
+
+def search_frames(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    object_filter: str | None = None,
+    zone: str | None = None,
+    start_ms: int = 0,
+    end_ms: int = 3_601_000,
+    limit: int = 100,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    limit = max(1, min(200, int(limit)))
+    rows = service.read_run_frames(
+        con, run_id, object_filter=object_filter, zone_filter=zone,
+        start_ms=max(0, int(start_ms)), end_ms=max(1, int(end_ms)), limit=limit,
+    )
+    sanitized = [
+        {
+            "seq": f["seq"],
+            "pts_ms": f["pts_ms"],
+            "object": f["object"],
+            "zone": f["zone"],
+            "raw_id": f.get("raw_id"),
+            "description": sanitize_untrusted_text(f.get("description", "")),
+        }
+        for f in rows
+    ]
+    return {"run_id": run_id, "count": len(sanitized), "frames": sanitized}
+
+
+def get_object_history(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    object_class: str,
+    zone: str | None = None,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    sql = "SELECT seq, pts_us, zone, data_json FROM run_frames WHERE run_id=? AND object=?"
+    args: list[Any] = [run_id, object_class]
+    if zone:
+        sql += " AND zone=?"
+        args.append(zone)
+    rows = con.execute(sql + " ORDER BY seq", args).fetchall()
+    if not rows:
+        return {
+            "run_id": run_id,
+            "object": object_class,
+            "total_frames": 0,
+            "intervals": [],
+            "raw_ids_seen": [],
+            "note": f"No observed frames containing '{object_class}' in this run.",
+        }
+    intervals: list[dict[str, Any]] = []
+    raw_ids: list[int] = []
+    cur_start = cur_end = int(rows[0]["seq"])
+    cur_zone = rows[0]["zone"]
+    for r in rows:
+        seq = int(r["seq"])
+        data = json.loads(r["data_json"])
+        if data.get("raw_id") is not None and data["raw_id"] not in raw_ids:
+            raw_ids.append(int(data["raw_id"]))
+        if seq == cur_end + 1 and r["zone"] == cur_zone:
+            cur_end = seq
+        elif seq != cur_start:
+            intervals.append({"start_seq": cur_start, "end_seq": cur_end, "zone": cur_zone})
+            cur_start = cur_end = seq
+            cur_zone = r["zone"]
+    intervals.append({"start_seq": cur_start, "end_seq": cur_end, "zone": cur_zone})
+    return {
+        "run_id": run_id,
+        "object": object_class,
+        "total_frames": len(rows),
+        "first_seq": int(rows[0]["seq"]),
+        "last_seq": int(rows[-1]["seq"]),
+        "intervals": intervals,
+        "raw_ids_seen": raw_ids,
+        "uncertainty": (
+            "Raw tracker IDs are provisional and scoped to this run; ID switches do not establish "
+            "or negate persistent identity."
+        ),
+    }
+
+
+def get_incident_details(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    incident_id: str,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    return serialize_incident(con, incident_id, run_id, include_details=True)
+
+
+def get_frame_evidence(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    event_id: str,
+    pad_frames: int = 2,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    ev = con.execute("SELECT * FROM events WHERE run_id=? AND id=?", (run_id, event_id)).fetchone()
+    if ev is None:
+        raise HTTPException(404, "Evidence event not found")
+    pad = max(0, min(10, int(pad_frames)))
+    lo = max(0, int(ev["start_seq"]) - pad)
+    hi = int(ev["end_seq"]) + pad
+    frames = con.execute(
+        "SELECT seq, pts_ms, data_json FROM run_frames WHERE run_id=? AND seq>=? AND seq<=? ORDER BY seq",
+        (run_id, lo, hi),
+    ).fetchall()
+    return {
+        "event_id": ev["id"],
+        "rule_id": ev["rule_id"],
+        "citation": ev["citation"],
+        "uncertainty": ev["uncertainty"],
+        "frames": [
+            {
+                "seq": f["seq"],
+                "pts_ms": f["pts_ms"],
+                "in_event": ev["start_seq"] <= f["seq"] <= ev["end_seq"],
+                "object": json.loads(f["data_json"]).get("object"),
+                "description": sanitize_untrusted_text(json.loads(f["data_json"]).get("description", "")),
+            }
+            for f in frames
+        ],
+    }
+
+
+def get_zone_activity(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    zone: str,
+    start_ms: int = 0,
+    end_ms: int = 3_601_000,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    rows = con.execute(
+        """SELECT object, COUNT(*) AS cnt FROM run_frames
+           WHERE run_id=? AND zone=? AND pts_ms>=? AND pts_ms<?
+           GROUP BY object ORDER BY cnt DESC""",
+        (run_id, zone, max(0, int(start_ms)), max(1, int(end_ms))),
+    ).fetchall()
+    by_object = {r["object"]: int(r["cnt"]) for r in rows}
+    total = sum(by_object.values())
+    unknown = by_object.get("unknown", 0)
+    ev_cnt = con.execute(
+        "SELECT COUNT(*) FROM events WHERE run_id=? AND zone=? AND start_pts_us>=? AND start_pts_us<?",
+        (run_id, zone, max(0, int(start_ms)) * 1000, max(1, int(end_ms)) * 1000),
+    ).fetchone()[0]
+    coverage = round(((total - unknown) / total) * 100.0, 1) if total > 0 else 0.0
+    return {
+        "run_id": run_id,
+        "zone": zone,
+        "total_frames": total,
+        "unknown_frames": unknown,
+        "coverage_pct": coverage,
+        "by_object": by_object,
+        "event_count": int(ev_cnt),
+    }
+
+
+def get_telemetry(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    start_ms: int = 0,
+    end_ms: int = 3_601_000,
+) -> dict[str, Any]:
+    service.get_run_row(con, run_id, owner_hash)
+    agg = con.execute(
+        """SELECT COUNT(*) AS samples,
+                  MIN(battery_pct) AS min_batt, MAX(battery_pct) AS max_batt,
+                  MIN(altitude_m) AS min_alt, MAX(altitude_m) AS max_alt,
+                  SUM(CASE WHEN signal_ok=0 THEN 1 ELSE 0 END) AS signal_lost_samples
+           FROM telemetry WHERE run_id=? AND pts_us>=? AND pts_us<?""",
+        (run_id, max(0, int(start_ms)) * 1000, max(1, int(end_ms)) * 1000),
+    ).fetchone()
+    return {
+        "run_id": run_id,
+        "samples": int(agg["samples"] or 0),
+        "min_battery_pct": round(float(agg["min_batt"]), 1) if agg["min_batt"] is not None else None,
+        "max_battery_pct": round(float(agg["max_batt"]), 1) if agg["max_batt"] is not None else None,
+        "min_altitude_m": round(float(agg["min_alt"]), 1) if agg["min_alt"] is not None else None,
+        "max_altitude_m": round(float(agg["max_alt"]), 1) if agg["max_alt"] is not None else None,
+        "signal_lost_samples": int(agg["signal_lost_samples"] or 0),
+    }
+
+
+def count_events(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    rule_id: str | None = None,
+    zone: str | None = None,
+    kind: str | None = "alert_triggered",
+    start_ms: int = 0,
+    end_ms: int = 3_601_000,
+) -> dict[str, Any]:
+    """Exact parameterized SQL counts over distinct events/episodes (never top-k)."""
+    run_row = service.get_run_row(con, run_id, owner_hash)
+    sql = "SELECT COUNT(*) FROM events WHERE run_id=? AND start_pts_us>=? AND start_pts_us<?"
+    args: list[Any] = [run_id, max(0, int(start_ms)) * 1000, max(1, int(end_ms)) * 1000]
+    if rule_id:
+        sql += " AND rule_id=?"
+        args.append(rule_id)
+    if zone:
+        sql += " AND zone=?"
+        args.append(zone)
+    if kind:
+        sql += " AND kind=?"
+        args.append(kind)
+    cnt = int(con.execute(sql, args).fetchone()[0])
+
+    # Check if run interval contains unknown gaps or is still incomplete
+    unknown_frames = int(
+        con.execute(
+            "SELECT COUNT(*) FROM run_frames WHERE run_id=? AND object='unknown' AND pts_ms>=? AND pts_ms<?",
+            (run_id, max(0, int(start_ms)), max(1, int(end_ms))),
+        ).fetchone()[0]
+    )
+    complete = run_row["status"] == "complete"
+    return {
+        "run_id": run_id,
+        "count": cnt,
+        "filters": {"rule_id": rule_id, "zone": zone, "kind": kind, "start_ms": start_ms, "end_ms": end_ms},
+        "unknown_frames_in_window": unknown_frames,
+        "interval_complete": complete and unknown_frames == 0,
+    }
+
+
+def get_mission_summary(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+) -> dict[str, Any]:
+    run_row = service.get_run_row(con, run_id, owner_hash)
+    frame_agg = con.execute(
+        """SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN object='unknown' THEN 1 ELSE 0 END) AS unknowns,
+                  SUM(CASE WHEN analyzed=1 THEN 1 ELSE 0 END) AS analyzed
+           FROM run_frames WHERE run_id=?""",
+        (run_id,),
+    ).fetchone()
+    total_frames = int(frame_agg["total"] or 0)
+    unknown_frames = int(frame_agg["unknowns"] or 0)
+    analyzed_frames = int(frame_agg["analyzed"] or 0)
+    coverage_pct = round(((total_frames - unknown_frames) / total_frames) * 100.0, 1) if total_frames > 0 else 0.0
+
+    inc_rows = con.execute(
+        "SELECT id, rule_id, title, severity, status, risk_score, zone, citation, uncertainty_notes "
+        "FROM run_incidents WHERE run_id=? ORDER BY risk_score DESC, start_seq ASC",
+        (run_id,),
+    ).fetchall()
+    by_rule: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    for r in inc_rows:
+        by_rule[r["rule_id"]] = by_rule.get(r["rule_id"], 0) + 1
+        by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+
+    tel = get_telemetry(con, owner_hash, run_id)
+    citations = [r["citation"] for r in inc_rows[:12]]
+    uncertainties = [r["uncertainty_notes"] for r in inc_rows if r["uncertainty_notes"]]
+
+    return {
+        "run_id": run_id,
+        "mission_id": run_row["mission_id"],
+        "mission_title": run_row["mission_title"],
+        "scenario": run_row["scenario"],
+        "source_type": run_row["source_type"],
+        "status": run_row["status"],
+        "engine_version": run_row["engine_version"],
+        "config_hash": run_row["config_hash"],
+        "total_frames": total_frames,
+        "analyzed_frames": analyzed_frames,
+        "unknown_frames": unknown_frames,
+        "coverage_pct": coverage_pct,
+        "incident_count": len(inc_rows),
+        "incidents_by_rule": by_rule,
+        "incidents_by_status": by_status,
+        "top_incidents": [dict(r) for r in inc_rows[:5]],
+        "telemetry": tel,
+        "citations": citations,
+        "uncertainty_flags": list(dict.fromkeys(uncertainties)),
+    }
+
+
+def compare_analysis_runs(
+    con: sqlite3.Connection,
+    owner_hash: str,
+    run_id: str,
+    other_run_id: str,
+) -> dict[str, Any]:
+    return service.compare_runs(con, owner_hash, run_id, other_run_id)

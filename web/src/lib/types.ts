@@ -254,6 +254,72 @@ export interface EvidenceBundle {
   telemetry: TelemetrySample[];
 }
 
+export interface AnalystAnswer {
+  run_id: string;
+  question: string;
+  mode: "deterministic_sql" | "gemini_grounded";
+  status: "supported" | "insufficient_evidence";
+  answer: string;
+  citations: string[];
+  follow_ups: string[];
+  tools_used: string[];
+  coverage_pct: number;
+  cost_usd?: number;
+}
+
+export interface IncidentAnnotation {
+  id: string;
+  run_id: string;
+  incident_id: string;
+  mode: "deterministic_fallback" | "gemini_grounded" | "cached";
+  fallback_reason?: string | null;
+  status: "supported" | "insufficient_evidence";
+  finding: "gate_occupied" | "restricted_entry" | "unknown";
+  recommendation: "review_footage" | "verify_access" | "none";
+  evidence_ids: string[];
+  cost_usd: number;
+  citation: string;
+}
+
+export interface MissionSummaryReport {
+  run_id: string;
+  mission_id: string;
+  mission_title: string;
+  scenario: string | null;
+  source_type: SourceType;
+  status: MissionStatus;
+  engine_version: string;
+  config_hash: string;
+  total_frames: number;
+  analyzed_frames: number;
+  unknown_frames: number;
+  coverage_pct: number;
+  incident_count: number;
+  incidents_by_rule: Record<string, number>;
+  incidents_by_status: Record<string, number>;
+  top_incidents: {
+    id: string;
+    rule_id: string;
+    title: string;
+    severity: Severity;
+    status: IncidentStatus;
+    risk_score: number;
+    zone: string;
+    citation: string;
+    uncertainty_notes: string;
+  }[];
+  telemetry: {
+    samples: number;
+    min_battery_pct: number | null;
+    max_battery_pct: number | null;
+    min_altitude_m: number | null;
+    max_altitude_m: number | null;
+    signal_lost_samples: number;
+  };
+  citations: string[];
+  uncertainty_flags: string[];
+}
+
 export const DEFAULT_RULE_CONFIG: RuleConfig = {
   gate_occupancy_s: 10,
   loitering_s: 120,

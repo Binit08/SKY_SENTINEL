@@ -1,9 +1,12 @@
 import type {
+  AnalystAnswer,
   EvidenceBundle,
   Frame,
   HealthStatus,
   Incident,
+  IncidentAnnotation,
   MissionListItem,
+  MissionSummaryReport,
   RuleConfig,
   RunSnapshot,
   RunSummaryItem,
@@ -114,6 +117,18 @@ export const skyApi = {
       method: "POST",
       body: JSON.stringify({ label, rule_config: ruleConfig, zones }),
     }),
+  askQuestion: (runId: string, question: string) =>
+    req<AnalystAnswer>(`/api/runs/${encodeURIComponent(runId)}/questions`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
+  annotateIncident: (runId: string, incId: string) =>
+    req<IncidentAnnotation>(
+      `/api/runs/${encodeURIComponent(runId)}/incidents/${encodeURIComponent(incId)}/annotate`,
+      { method: "POST" }
+    ),
+  runSummary: (runId: string) =>
+    req<MissionSummaryReport>(`/api/runs/${encodeURIComponent(runId)}/summary`),
 };
 
 export function fmtSeq(seq: number | null | undefined): string {
