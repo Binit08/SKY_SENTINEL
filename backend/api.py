@@ -205,6 +205,8 @@ def create_app() -> FastAPI:
                 "duration_s": meta.duration_s,
                 "highlights": list(meta.highlights),
                 "zones": [z.model_dump() for z in meta.zones],
+                "model_version": meta.model_version,
+                "video_url": meta.video_url,
             }
             for meta in SCENARIO_META.values()
         ]

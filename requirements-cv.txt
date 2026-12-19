@@ -1,0 +1,4 @@
+# Optional offline / worker computer vision stack (kept out of slim Docker API image)
+ultralytics>=8.3.0
+lap>=0.5.12
+opencv-python-headless>=4.10.0

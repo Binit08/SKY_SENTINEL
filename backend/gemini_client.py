@@ -374,9 +374,18 @@ def answer_question(
     citations: list[str] = []
     facts: list[str] = []
 
-    if re.search(r"\b(truck|car|vehicle|bus|motorcycle|bicycle)\b", q_low):
-        m = re.search(r"\b(truck|car|vehicle|bus|motorcycle|bicycle)\b", q_low)
-        target = m.group(1) if m else "truck"
+    if re.search(r"\b(trucks?|cars?|vehicles?|buses|motorcycles?|bicycles?)\b", q_low):
+        m = re.search(r"\b(trucks?|cars?|vehicles?|buses|motorcycles?|bicycles?)\b", q_low)
+        raw_target = m.group(1) if m else "truck"
+        singular_map = {
+            "trucks": "truck",
+            "cars": "car",
+            "vehicles": "vehicle",
+            "buses": "bus",
+            "motorcycles": "motorcycle",
+            "bicycles": "bicycle",
+        }
+        target = singular_map.get(raw_target, raw_target)
         if target == "vehicle":
             trucks = ai_tools.get_object_history(con, owner_hash, run_id, "truck")
             cars = ai_tools.get_object_history(con, owner_hash, run_id, "car")

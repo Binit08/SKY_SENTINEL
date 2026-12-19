@@ -253,12 +253,13 @@ def create_mission(con: sqlite3.Connection, owner_hash: str, req: MissionCreate)
            (id, mission_id, label, config_hash, rule_config_json, zones_json,
             engine_version, model_version, source_type, status, cursor, total_frames,
             change_seq, state_json, created_at_utc)
-           VALUES (?,?,?,?,?,?,?,'none',?,?,-1,?,0,'{}',?)""",
+           VALUES (?,?,?,?,?,?,?,?,?,?,-1,?,0,'{}',?)""",
         (
             run_id, mid, "Baseline run", cfg_hash,
             cfg.model_dump_json(),
             json.dumps([z.model_dump() for z in zones]),
-            ENGINE_VERSION, source_type, status, total_frames, now,
+            ENGINE_VERSION, meta.model_version if meta else "none",
+            source_type, status, total_frames, now,
         ),
     )
     _append_change(con, run_id, mid, "mission_created", mid, {"scenario": req.scenario, "status": status})

@@ -1,7 +1,11 @@
 """Immutable, versioned 1 Hz observation fixtures. Publish changes under a new version."""
 from dataclasses import dataclass
+import json
+from pathlib import Path
 
 from backend.models import Detection, Frame, ScenarioName, ZoneConfig
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 DEFAULT_ZONES: tuple[ZoneConfig, ...] = (
     ZoneConfig(
@@ -40,6 +44,8 @@ class ScenarioMeta:
     highlights: tuple[str, ...]
     frames: tuple[Frame, ...]
     zones: tuple[ZoneConfig, ...]
+    model_version: str = "none"
+    video_url: str | None = None
 
 
 def _north_gate_v1(seq: int) -> Frame:
@@ -244,6 +250,53 @@ SCENARIO_META: dict[ScenarioName, ScenarioMeta] = {
         zones=DEFAULT_ZONES,
     ),
 }
+
+
+def _load_prerecorded_scenario(slug: ScenarioName) -> None:
+    path = ROOT_DIR / "scenarios" / "prerecorded" / f"{slug}.json"
+    if not path.exists():
+        return
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    zones = tuple(ZoneConfig.model_validate(z) for z in raw.get("zones", [])) or DEFAULT_ZONES
+    frames: list[Frame] = []
+    for item in raw.get("frames", []):
+        dets = [Detection.model_validate(d) for d in item.get("detections", [])] if item.get("detections") else None
+        frames.append(
+            Frame(
+                seq=int(item["seq"]),
+                object=item["object"],
+                raw_id=item.get("raw_id"),
+                zone=item["zone"],
+                altitude_m=float(item.get("altitude_m", 12.0)),
+                description=str(item["description"])[:200],
+                people_count=item.get("people_count"),
+                detections=dets,
+            )
+        )
+    totals = raw.get("class_detection_totals") or {}
+    summary_hl = ", ".join(f"{v} {k}" for k, v in totals.items()) or "real video clip"
+    SCENARIO_META[slug] = ScenarioMeta(
+        name=slug,
+        title=raw.get("title", "Outdoor Traffic & Pedestrian (Real YOLO11n)"),
+        description=raw.get("description", "Prerecorded real clip processed offline with YOLO11n + ByteTrack."),
+        source_type="prerecorded",
+        capture_anchor_utc=raw.get("capture_anchor_utc", "2026-12-19T08:30:00Z"),
+        site_timezone=raw.get("site_timezone", "Asia/Kolkata"),
+        duration_s=len(frames),
+        highlights=(
+            f"YOLO11n+ByteTrack detections: {summary_hl}",
+            "native 12 FPS tracking -> 1 Hz index",
+            "restricted zone entry at 4–5 s (track #1)",
+            "multi-object car+bicycle+person at 47–49 s",
+        ),
+        frames=tuple(frames),
+        zones=zones,
+        model_version=str(raw.get("model_version", "yolo11n+bytetrack")),
+        video_url=raw.get("video_url"),
+    )
+
+
+_load_prerecorded_scenario("outdoor-real-v1")
 
 SCENARIOS: dict[str, tuple[Frame, ...]] = {
     name: meta.frames for name, meta in SCENARIO_META.items()

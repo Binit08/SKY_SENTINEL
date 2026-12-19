@@ -7,4 +7,6 @@ node_modules/
 web/.next/
 web/out/
 uploads/
+samples/
+*.pt
 .DS_Store

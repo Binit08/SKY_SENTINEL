@@ -70,7 +70,9 @@ Automated test suite: **28 passing tests** (`.venv/bin/python -m unittest test_a
 - **AI Guardrails (`test_m3.py`, 3 tests):** Control-char sanitization, strict JSON validator rejecting fabricated `evidence_ids` & extra keys, circuit breaker trip/reset, all 10 tools, `insufficient_evidence` refusal on speculative identity/intent queries, annotation fallback & caching.
 - **Benchmarks & Upload Security (`test_m4.py`, 3 tests):** Real benchmark artifact integrity, rejection of invalid extensions (`.exe`), empty files, spoofed magic bytes, invalid FPS, path-traversal stripping (`../../etc/clip.mp4 → clip.mp4`), job isolation, and cancel.
 
-**Real bug caught by tests:** During M1, `test_night_yard_triggers_all_expected_rules_and_telemetry` caught that `end_incident()` updated `end_seq` and `observed_ms` without updating accumulated `uncertainty_notes` and finalized risk scores (missing the ID switch `41 → 58` and gap at frame 14 that happened *after* the incident opened). Fixed in `backend/service.py`.
+**Real engineering bugs caught & fixed:**
+1. During M1, `test_night_yard_triggers_all_expected_rules_and_telemetry` caught that `end_incident()` updated `end_seq` and `observed_ms` without updating accumulated `uncertainty_notes` and finalized risk scores (missing the ID switch `41 → 58` and gap at frame 14 that happened *after* the incident opened). Fixed in `backend/service.py`.
+2. During real video processing on `person-bicycle-car-detection.mp4` (54 s, 12 FPS, 768×432), running **ByteTrack directly on 1 FPS subsampled frames yielded 0 confirmed detections** because ByteTrack requires consecutive frames for Kalman motion association and track confirmation. Switching to **native 12 FPS tracking + 1 Hz snapshot indexing** immediately recovered **30 real detections across 20 active frames** (`17 person`, `8 car`, `4 bicycle`, `1 motorcycle`), including persistent track `#1` crossing into the restricted yard (`4–5 s`) and multi-object scenes (`car + bicycle + person` at `47–49 s`).
 
 ---
 

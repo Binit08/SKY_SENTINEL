@@ -13,6 +13,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py scenario.py index.html ./
 COPY backend/ ./backend/
+COPY evals/ ./evals/
+COPY scenarios/ ./scenarios/
 COPY static/ ./static/
 
 RUN chown -R appuser:appuser /app

@@ -71,3 +71,40 @@ class M4Tests(unittest.TestCase):
                 r_cancel = self.client.post(f"/api/jobs/{job['id']}/cancel")
                 self.assertEqual(r_cancel.status_code, 200)
                 self.assertEqual(r_cancel.json()["status"], "cancelled")
+
+    def test_prerecorded_real_yolo11_scenario_end_to_end(self):
+        scenarios = self.client.get("/api/scenarios").json()
+        real = [s for s in scenarios if s["name"] == "outdoor-real-v1"]
+        self.assertEqual(len(real), 1)
+        self.assertEqual(real[0]["source_type"], "prerecorded")
+        self.assertEqual(real[0]["model_version"], "yolo11n+bytetrack")
+
+        with patch.object(app, "clock_ms", return_value=0) as mock_clock:
+            created = self.client.post(
+                "/api/missions",
+                json={"scenario": "outdoor-real-v1", "threshold_s": 10},
+            )
+            self.assertEqual(created.status_code, 201)
+            mid = created.json()["mission_id"]
+            rid = created.json()["run_id"]
+            self.client.post(f"/api/missions/{mid}/start")
+            # Advance all 54 frames (batch cap 25 -> 3 ticks)
+            for _ in range(3):
+                mock_clock.return_value += 20_000
+                app.run_due()
+
+        snap = self.client.get(f"/api/runs/{rid}/snapshot").json()
+        self.assertEqual(snap["status"], "complete")
+        self.assertEqual(snap["source_type"], "prerecorded")
+        self.assertEqual(snap["model_version"], "yolo11n+bytetrack")
+        self.assertEqual(snap["cursor"], 53)
+        rules_fired = {inc["rule_id"] for inc in snap["incidents"]}
+        self.assertIn("restricted_zone", rules_fired)
+
+        q = self.client.post(
+            f"/api/runs/{rid}/questions",
+            json={"question": "What happened with cars?"},
+        ).json()
+        self.assertEqual(q["status"], "supported")
+        self.assertIn("car", q["answer"].lower())
+

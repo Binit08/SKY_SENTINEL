@@ -116,11 +116,12 @@ export default function DashboardPage() {
           <select
             aria-label="Select scenario"
             value={selectedScenario}
-            onChange={(e) => setScenario(e.target.value as "north-gate-v1" | "night-yard-v1")}
+            onChange={(e) => setScenario(e.target.value as "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1")}
             className="h-9 rounded-lg bg-[#101923] border border-[#223042] px-3 text-xs text-[#f1f5f9] focus:outline-none focus:border-cyan-400"
           >
-            <option value="night-yard-v1">night-yard-v1 (40s · After-hours)</option>
-            <option value="north-gate-v1">north-gate-v1 (25s · Day Gate)</option>
+            <option value="outdoor-real-v1">outdoor-real-v1 (54s · Real YOLO11n+ByteTrack)</option>
+            <option value="night-yard-v1">night-yard-v1 (40s · After-hours Simulated)</option>
+            <option value="north-gate-v1">north-gate-v1 (25s · Day Gate Simulated)</option>
           </select>
           <button
             type="button"
@@ -254,8 +255,28 @@ export default function DashboardPage() {
             frame={snap?.latest_frame ?? null}
             zones={activeScenarioZones}
             height={330}
-            sourceLabel={snap?.source_type ?? "simulated"}
+            sourceLabel={
+              snap?.source_type === "prerecorded"
+                ? `prerecorded · ${snap.model_version}`
+                : snap?.source_type ?? "simulated"
+            }
           />
+          {(snap?.scenario === "outdoor-real-v1" || selectedScenario === "outdoor-real-v1") && (
+            <div className="rounded-lg overflow-hidden border border-cyan-500/35 bg-[#080d14]">
+              <div className="px-3 py-1.5 bg-[#0b121b] border-b border-[#223042] flex items-center justify-between text-[10px] mono">
+                <span className="text-[#22d3ee]">ANNOTATED REAL FOOTAGE · YOLO11n + BYTETRACK (12 FPS TRACKING)</span>
+                <span className="text-[#94a3b8]">person · car · bicycle · motorcycle</span>
+              </div>
+              <video
+                src="/demo/outdoor-real-v1.mp4"
+                controls
+                muted
+                loop
+                playsInline
+                className="w-full max-h-[300px] bg-black"
+              />
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-4 text-[11px] mono text-[#94a3b8]">
             <span className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-[#22d3ee]" />

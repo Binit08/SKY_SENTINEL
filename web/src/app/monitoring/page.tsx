@@ -128,7 +128,9 @@ export default function MonitoringPage() {
     setDrawingMode(false);
   };
 
-  const totalSlots = snap?.total_frames ?? (selectedScenario === "night-yard-v1" ? 40 : 25);
+  const totalSlots =
+    snap?.total_frames ??
+    (selectedScenario === "outdoor-real-v1" ? 54 : selectedScenario === "night-yard-v1" ? 40 : 25);
   const frameMap = new Map(frames.map((f) => [f.seq, f]));
 
   return (
@@ -144,11 +146,12 @@ export default function MonitoringPage() {
           <select
             aria-label="Scenario"
             value={selectedScenario}
-            onChange={(e) => setScenario(e.target.value as "north-gate-v1" | "night-yard-v1")}
+            onChange={(e) => setScenario(e.target.value as "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1")}
             className="h-9 rounded-lg bg-[#101923] border border-[#223042] px-3 text-xs"
           >
-            <option value="night-yard-v1">night-yard-v1 (40s)</option>
-            <option value="north-gate-v1">north-gate-v1 (25s)</option>
+            <option value="outdoor-real-v1">outdoor-real-v1 (54s · Real YOLO11n)</option>
+            <option value="night-yard-v1">night-yard-v1 (40s · Simulated)</option>
+            <option value="north-gate-v1">north-gate-v1 (25s · Simulated)</option>
           </select>
           <button
             type="button"
@@ -220,8 +223,28 @@ export default function MonitoringPage() {
               height={390}
               drawingMode={drawingMode}
               onAddZone={handleAddZone}
-              sourceLabel={snap?.source_type ?? "simulated"}
+              sourceLabel={
+                snap?.source_type === "prerecorded"
+                  ? `prerecorded · ${snap.model_version}`
+                  : snap?.source_type ?? "simulated"
+              }
             />
+            {(snap?.scenario === "outdoor-real-v1" || selectedScenario === "outdoor-real-v1") && (
+              <div className="rounded-lg overflow-hidden border border-cyan-500/35 bg-[#080d14]">
+                <div className="px-3 py-1.5 bg-[#0b121b] border-b border-[#223042] flex items-center justify-between text-[10px] mono">
+                  <span className="text-[#22d3ee]">REAL ANNOTATED VIDEO · YOLO11n + BYTETRACK</span>
+                  <span className="text-[#94a3b8]">intel-iot-devkit/sample-videos</span>
+                </div>
+                <video
+                  src="/demo/outdoor-real-v1.mp4"
+                  controls
+                  muted
+                  loop
+                  playsInline
+                  className="w-full max-h-[340px] bg-black"
+                />
+              </div>
+            )}
             <div>
               <div className="flex items-center justify-between text-[10px] mono text-[#94a3b8] mb-1.5">
                 <span>00:00</span>

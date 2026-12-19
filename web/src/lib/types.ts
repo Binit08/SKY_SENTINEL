@@ -154,7 +154,7 @@ export interface TelemetrySample {
 }
 
 export interface ScenarioMeta {
-  name: "north-gate-v1" | "night-yard-v1";
+  name: "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1";
   title: string;
   description: string;
   source_type: SourceType;
@@ -163,6 +163,8 @@ export interface ScenarioMeta {
   duration_s: number;
   highlights: string[];
   zones: ZoneConfig[];
+  model_version?: string;
+  video_url?: string | null;
 }
 
 export interface MissionListItem {
