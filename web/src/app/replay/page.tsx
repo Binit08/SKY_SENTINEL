@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
-import { fmtSeq, severityClass, skyApi } from "@/lib/api";
+import { cleanObservation, fmtSeq, ruleLabel, severityClass, skyApi, zoneLabel } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 function ReplayInner() {
@@ -164,15 +164,17 @@ function ReplayInner() {
             height={340}
             sourceLabel={
               snap?.source_type === "prerecorded"
-                ? `prerecorded · ${snap.model_version}`
-                : snap?.source_type ?? "simulated"
+                ? "Recorded footage"
+                : snap?.source_type === "runtime"
+                ? "Uploaded video"
+                : "Simulated patrol"
             }
           />
           {hasVideo && (
             <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
               <div className="px-3 py-1.5 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
-                <span className="text-[#f05a1f]">Synced Source Video</span>
-                <span className="text-[#a1a1aa]">{snap?.model_version}</span>
+                <span className="text-[#f05a1f]">Recording</span>
+                <span className="text-[#b4b4bc]">Overlay sampled 1 frame/s</span>
               </div>
               <video
                 ref={videoRef}
@@ -251,7 +253,7 @@ function ReplayInner() {
               </button>
             </div>
             <div className="mono text-xs text-[#b4b4bc] tabular-nums">
-              Sample <span className="text-[#f5f5f4]">{cursor + 1}</span> / {frames.length || 0} ·{" "}
+              One-second sample <span className="text-[#f5f5f4]">{cursor + 1}</span> of {frames.length || 0} ·{" "}
               <span className="text-[#f05a1f]">{fmtSeq(currentFrame?.seq ?? 0)}</span>
             </div>
           </div>
@@ -260,36 +262,52 @@ function ReplayInner() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-[#161616] border border-[#282828] p-4 space-y-2">
-          <h2 className="text-sm font-semibold">Frame Metadata</h2>
+          <h2 className="text-sm font-semibold">Sample Details</h2>
           {currentFrame ? (
-            <div className="text-xs space-y-1.5">
-              <div className="text-[#f5f5f4]">{currentFrame.description}</div>
-              <div className="mono text-[#b4b4bc]">
-                object={currentFrame.object} · zone={currentFrame.zone} · track=
-                {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "none"} · alt=
-                {currentFrame.altitude_m}m
+            <div className="text-xs space-y-2">
+              <div className="text-[#f5f5f4]">{cleanObservation(currentFrame.description, currentFrame.zone)}</div>
+              <div className="text-[#b4b4bc]">
+                {currentFrame.object === "empty"
+                  ? "No monitored objects detected"
+                  : currentFrame.object === "unknown"
+                  ? "Footage unavailable for this sample"
+                  : `${currentFrame.object.charAt(0).toUpperCase() + currentFrame.object.slice(1)} detected`}{" "}
+                · {zoneLabel(currentFrame.zone)}
               </div>
-              {currentFrame.detections && currentFrame.detections.length > 0 && (
-                <div className="mono text-[11px] text-[#e5e5e5]">
-                  detections: {currentFrame.detections.map((d) => `${d.object}${d.raw_id !== null ? `#${d.raw_id}` : ""}@${d.zone}`).join(", ")}
+              <details className="text-[11px] text-[#b4b4bc] pt-1">
+                <summary className="cursor-pointer text-[#8e8e98] hover:text-[#f5f5f4] select-none">
+                  Technical details
+                </summary>
+                <div className="mono mt-1.5 space-y-1 bg-[#121212] border border-[#282828] p-2">
+                  <div>
+                    Sample #{currentFrame.seq} · zone={currentFrame.zone} · track=
+                    {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "none"} · alt=
+                    {currentFrame.altitude_m}m
+                  </div>
+                  {snap?.model_version && <div>Detector: {snap.model_version}</div>}
+                  {currentFrame.detections && currentFrame.detections.length > 0 && (
+                    <div>
+                      Detections: {currentFrame.detections.map((d) => `${d.object}${d.raw_id !== null ? `#${d.raw_id}` : ""}@${d.zone}`).join(", ")}
+                    </div>
+                  )}
+                  {currentFrame.battery_pct != null && (
+                    <div>
+                      Battery: {currentFrame.battery_pct.toFixed(1)}% · Signal:{" "}
+                      {currentFrame.signal_ok === false ? "lost" : "OK"}
+                    </div>
+                  )}
                 </div>
-              )}
-              {currentFrame.battery_pct != null && (
-                <div className="mono text-[#b4b4bc]">
-                  battery={currentFrame.battery_pct.toFixed(1)}% · link=
-                  {currentFrame.signal_ok === false ? "LOST" : "OK"}
-                </div>
-              )}
+              </details>
             </div>
           ) : (
-            <div className="text-xs text-[#a1a1aa]">No frames stored yet.</div>
+            <div className="text-xs text-[#b4b4bc]">No samples stored yet.</div>
           )}
         </div>
 
         <div className="bg-[#161616] border border-[#282828] p-4 space-y-2">
-          <h2 className="text-sm font-semibold">Jump to Incident Marker</h2>
+          <h2 className="text-sm font-semibold">Jump to Incident</h2>
           {(snap?.incidents ?? []).length === 0 ? (
-            <div className="text-xs text-[#a1a1aa]">No incidents in this run.</div>
+            <div className="text-xs text-[#b4b4bc]">No incidents in this recording.</div>
           ) : (
             <div className="flex flex-wrap gap-2">
               {(snap?.incidents ?? []).map((inc) => {
@@ -312,7 +330,7 @@ function ReplayInner() {
                         : `${severityClass(inc.severity)}`
                     }`}
                   >
-                    {fmtSeq(inc.alert_seq)} · {inc.rule_id}
+                    {fmtSeq(inc.alert_seq)} · {ruleLabel(inc.rule_id)}
                   </button>
                 );
               })}

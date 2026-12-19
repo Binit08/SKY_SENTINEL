@@ -74,10 +74,10 @@ export default function SimulationPage() {
         {/* Controls */}
         <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <FlaskConical className="h-4 w-4 text-[#f05a1f]" /> Rerun Parameters
+            <FlaskConical className="h-4 w-4 text-[#f05a1f]" /> Test Different Alert Settings
           </div>
           <label className="block space-y-1 text-xs">
-            <span className="text-[#a1a1aa]">Run Label</span>
+            <span className="text-[#b4b4bc]">Comparison name</span>
             <input
               type="text"
               value={label}
@@ -88,9 +88,9 @@ export default function SimulationPage() {
               className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-3"
             />
           </label>
-          <div className="grid grid-cols-2 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             <label className="space-y-1">
-              <span className="text-[#b4b4bc]">Gate occupancy (2–300 s)</span>
+              <span className="text-[#b4b4bc]">Alert if a person stays at gate (2–300 s)</span>
               <input
                 type="number"
                 min={2}
@@ -101,7 +101,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#b4b4bc]">Crowd alert (&gt;2–200 people)</span>
+              <span className="text-[#b4b4bc]">Alert when more than N people (2–200)</span>
               <input
                 type="number"
                 min={2}
@@ -123,7 +123,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#b4b4bc]">Confirm frames (1–10)</span>
+              <span className="text-[#b4b4bc]">Consecutive samples before alert (1–10)</span>
               <input
                 type="number"
                 min={1}
@@ -136,8 +136,8 @@ export default function SimulationPage() {
           </div>
           <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-[#121212] border border-[#282828] text-xs cursor-pointer">
             <div>
-              <div className="text-[#f5f5f4]">Episode Deduplication</div>
-              <div className="text-[11px] text-[#b4b4bc]">Group repeat detections into one incident</div>
+              <div className="text-[#f5f5f4]">Group repeat detections into one incident</div>
+              <div className="text-[11px] text-[#b4b4bc]">Prevents multiple alerts for the same ongoing activity</div>
             </div>
             <input
               type="checkbox"
@@ -153,7 +153,7 @@ export default function SimulationPage() {
             className="w-full h-10 rounded-lg bg-[#f05a1f] text-[#111111] text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" />
-            {rerunMutation.isPending ? "Re-analyzing…" : "Run Alternate Analysis"}
+            {rerunMutation.isPending ? "Analyzing…" : "Compare New Settings"}
           </button>
           {rerunMutation.isError && (
             <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/35 rounded-md p-2.5">
@@ -165,7 +165,7 @@ export default function SimulationPage() {
         {/* Diff Panel */}
         <div className="lg:col-span-2 rounded-xl bg-[#161616] border border-[#282828] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Baseline vs. Rerun Comparison</h2>
+            <h2 className="text-sm font-semibold">Original vs. New Settings</h2>
             {runs.length > 1 && (
               <select
                 aria-label="Select rerun to compare"
@@ -186,28 +186,27 @@ export default function SimulationPage() {
 
           {!diff ? (
             <div className="h-64 flex items-center justify-center text-xs text-[#a1a1aa] border border-dashed border-[#282828] rounded-lg px-6 text-center">
-              Click <strong className="mx-1 text-[#f5f5f4]">Run Alternate Analysis</strong> to compare a new ruleset against baseline run{" "}
-              <span className="mono mx-1 text-[#f05a1f]">{activeRunId}</span>.
+              Click <strong className="mx-1 text-[#f5f5f4]">Compare New Settings</strong> to test alternate alert settings against the original recording without changing it.
             </div>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-3 text-xs mono">
                 <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                  <div className="text-[#71717a] text-[10px]">BASELINE</div>
+                  <div className="text-[#b4b4bc] text-[11px]">ORIGINAL</div>
                   <div className="text-xl font-semibold mt-1">{diff.run_a.incident_count}</div>
-                  <div className="text-[#a1a1aa] text-[10px]">avg risk {diff.run_a.avg_risk_score}</div>
+                  <div className="text-[#b4b4bc] text-[11px]">avg score {diff.run_a.avg_risk_score}</div>
                 </div>
                 <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                  <div className="text-[#71717a] text-[10px]">RERUN</div>
+                  <div className="text-[#b4b4bc] text-[11px]">NEW SETTINGS</div>
                   <div className="text-xl font-semibold mt-1 text-[#f05a1f]">{diff.run_b.incident_count}</div>
-                  <div className="text-[#a1a1aa] text-[10px]">avg risk {diff.run_b.avg_risk_score}</div>
+                  <div className="text-[#b4b4bc] text-[11px]">avg score {diff.run_b.avg_risk_score}</div>
                 </div>
                 <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                  <div className="text-[#71717a] text-[10px]">ALERT DELTA</div>
+                  <div className="text-[#b4b4bc] text-[11px]">CHANGE</div>
                   <div className="text-xl font-semibold mt-1 text-emerald-300">
                     {diff.delta.incident_count > 0 ? `+${diff.delta.incident_count}` : diff.delta.incident_count}
                   </div>
-                  <div className="text-[#a1a1aa] text-[10px]">avg Δ {diff.delta.avg_risk_score}</div>
+                  <div className="text-[#b4b4bc] text-[11px]">avg Δ {diff.delta.avg_risk_score}</div>
                 </div>
               </div>
 
@@ -235,30 +234,35 @@ export default function SimulationPage() {
         </div>
       </div>
 
-      {/* Run History Table */}
-      <div className="rounded-xl bg-[#161616] border border-[#282828] p-5">
-        <h2 className="text-sm font-semibold mb-3">Mission Run Versions (Immutable)</h2>
+      {/* Saved Analyses */}
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">Saved Analyses</h2>
+          <p className="text-xs text-[#b4b4bc] mt-0.5">Saved results cannot be changed.</p>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-[10px] mono uppercase text-[#71717a] border-b border-[#282828]">
-                <th className="py-2 pr-3">Run ID</th>
-                <th className="py-2 pr-3">Label</th>
-                <th className="py-2 pr-3">Config Hash</th>
+              <tr className="text-left text-[11px] mono uppercase text-[#b4b4bc] border-b border-[#282828]">
+                <th className="py-2 pr-3">Name</th>
                 <th className="py-2 pr-3">Incidents</th>
-                <th className="py-2 pr-3">Events</th>
+                <th className="py-2 pr-3">Event records</th>
                 <th className="py-2">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#282828] mono">
+            <tbody className="divide-y divide-[#282828]">
               {runs.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-2 pr-3 text-[#f05a1f]">{r.id}</td>
-                  <td className="py-2 pr-3 font-sans text-[#f5f5f4]">{r.label}</td>
-                  <td className="py-2 pr-3 text-[#a1a1aa]">{r.config_hash}</td>
-                  <td className="py-2 pr-3">{r.incident_count}</td>
-                  <td className="py-2 pr-3">{r.event_count}</td>
-                  <td className="py-2 uppercase text-[#a1a1aa]">{r.status}</td>
+                  <td className="py-2 pr-3 text-[#f5f5f4]">
+                    <div>{r.label}</div>
+                    <details className="text-[11px] text-[#8e8e98]">
+                      <summary className="cursor-pointer hover:text-[#f5f5f4] select-none">Details</summary>
+                      <span className="mono">ID: {r.id} · Config: {r.config_hash}</span>
+                    </details>
+                  </td>
+                  <td className="py-2 pr-3 mono">{r.incident_count}</td>
+                  <td className="py-2 pr-3 mono">{r.event_count}</td>
+                  <td className="py-2 uppercase text-[#b4b4bc]">{r.status}</td>
                 </tr>
               ))}
             </tbody>

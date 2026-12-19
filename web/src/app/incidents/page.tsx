@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { fmtSeq, severityClass, skyApi, statusClass } from "@/lib/api";
+import { fmtSeq, ruleLabel, severityClass, skyApi, statusClass, zoneLabel } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 export default function IncidentsPage() {
@@ -106,19 +106,21 @@ export default function IncidentsPage() {
                       {inc.severity} · {inc.risk_score}/100
                     </span>
                     <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
-                      {inc.status} · v{inc.version}
+                      Incident {inc.status}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[#b4b4bc]">
-                    <span className="mono text-[#f05a1f]">{inc.citation}</span>
-                    <span>Rule: {inc.rule_id}</span>
-                    <span>Zone: {inc.zone}</span>
-                    <span>
-                      {fmtSeq(inc.start_seq)}–{inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
+                    <span>{ruleLabel(inc.rule_id)}</span>
+                    <span>{zoneLabel(inc.zone)}</span>
+                    <span className="mono">
+                      {fmtSeq(inc.start_seq)}–{inc.end_seq !== null ? fmtSeq(inc.end_seq) : "ongoing"}
                     </span>
                     <span className={inc.end_seq !== null ? "text-[#b4b4bc]" : "text-[#f05a1f]"}>
-                      {inc.end_seq !== null ? "Episode ended" : "Active now"}
+                      {inc.end_seq !== null ? "Activity ended" : "Activity ongoing"}
                     </span>
+                  </div>
+                  <div className="mono text-[11px] text-[#8e8e98] truncate max-w-full" title={inc.citation}>
+                    Ref: {inc.id} · v{inc.version}
                   </div>
                   {inc.uncertainty_notes && (
                     <div className="text-xs text-amber-300/90">

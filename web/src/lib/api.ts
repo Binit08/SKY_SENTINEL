@@ -18,23 +18,41 @@ import type {
 } from "./types";
 
 const FRIENDLY_FIELDS: Record<string, string> = {
-  gate_occupancy_s: "Gate occupancy wait",
-  loitering_s: "Loitering wait",
-  crowd_threshold: "Crowd alert threshold",
-  low_battery_pct: "Low battery alert",
-  persistence_frames: "Confirm frames",
-  max_gap_frames: "Gap tolerance",
-  after_hours_start_hour: "After-hours start",
-  after_hours_end_hour: "After-hours end",
-  site_timezone: "Site timezone",
-  threshold_s: "Threshold",
+  gate_occupancy_s: "gate occupancy",
+  loitering_s: "loitering duration",
+  crowd_threshold: "crowd threshold",
+  low_battery_pct: "low battery threshold",
+  persistence_frames: "consecutive sample count",
+  max_gap_frames: "gap tolerance",
+  after_hours_start_hour: "after-hours start hour",
+  after_hours_end_hour: "after-hours end hour",
+  site_timezone: "site time zone",
+  threshold_s: "threshold",
+};
+
+const FIELD_UNITS: Record<string, string> = {
+  gate_occupancy_s: "seconds",
+  loitering_s: "seconds",
+  crowd_threshold: "people",
+  low_battery_pct: "%",
+  persistence_frames: "samples",
+  max_gap_frames: "samples",
 };
 
 function formatFieldLabel(loc: (string | number)[] | undefined): string {
   if (!Array.isArray(loc)) return "";
   const key = [...loc].reverse().find((p) => typeof p === "string" && p !== "body" && p !== "query" && p !== "rule_config");
-  if (typeof key !== "string") return "";
-  return FRIENDLY_FIELDS[key] ?? key.replace(/_/g, " ");
+  return typeof key === "string" ? key : "";
+}
+
+function humanizeValidation(key: string, msg: string): string {
+  const label = FRIENDLY_FIELDS[key] ?? key.replace(/_/g, " ");
+  const unit = FIELD_UNITS[key] ? ` ${FIELD_UNITS[key]}` : "";
+  const ge = msg.match(/greater than or equal to\s+([\d.]+)/i);
+  if (ge && label) return `Enter at least ${ge[1]}${unit} for ${label}.`;
+  const le = msg.match(/less than or equal to\s+([\d.]+)/i);
+  if (le && label) return `Enter no more than ${le[1]}${unit} for ${label}.`;
+  return label ? `${label.charAt(0).toUpperCase() + label.slice(1)}: ${msg}` : msg;
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -58,9 +76,8 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
       } else if (Array.isArray(data.detail) && data.detail.length > 0) {
         detail = data.detail
           .map((item) => {
-            const label = formatFieldLabel(item.loc);
-            const msg = (item.msg ?? "invalid value").replace(/^Input should be /, "Must be ");
-            return label ? `${label}: ${msg}` : msg;
+            const key = formatFieldLabel(item.loc);
+            return humanizeValidation(key, item.msg ?? "invalid value");
           })
           .join(" · ");
       }
@@ -181,6 +198,79 @@ export function fmtSeq(seq: number | null | undefined): string {
 export function extractCitationSeq(citation: string): number | null {
   const m = citation.match(/frames=(\d+)/);
   return m ? Number(m[1]) : null;
+}
+
+export function formatCitationLink(citation: string): string {
+  const tm = citation.match(/t=\d{2}:(\d{2}:\d{2})\.\d{3}[–-]\d{2}:(\d{2}:\d{2})\.\d{3}/);
+  if (tm) return tm[1] === tm[2] ? `View incident at ${tm[1]}` : `View incident at ${tm[1]}–${tm[2]}`;
+  const fm = citation.match(/frames=(\d+)[–-](\d+)/);
+  if (fm) return `View incident at ${fmtSeq(Number(fm[1]))}–${fmtSeq(Number(fm[2]))}`;
+  return "View incident";
+}
+
+const RULE_LABELS: Record<string, string> = {
+  restricted_zone: "Restricted-area entry",
+  gate_occupancy: "Gate occupancy",
+  loitering: "Loitering",
+  after_hours: "After-hours activity",
+  vehicle_intrusion: "Vehicle intrusion",
+  crowd_formation: "Crowd formation",
+  low_battery: "Low battery",
+  signal_loss: "Signal loss",
+};
+
+export function ruleLabel(ruleId: string): string {
+  return RULE_LABELS[ruleId] ?? ruleId.replace(/_/g, " ");
+}
+
+const ZONE_LABELS: Record<string, string> = {
+  gate: "North Gate",
+  yard: "Restricted Yard",
+  perimeter: "Outer Perimeter",
+};
+
+export function zoneLabel(zoneId: string): string {
+  return ZONE_LABELS[zoneId] ?? zoneId.replace(/[_-]/g, " ");
+}
+
+const EVENT_KIND_LABELS: Record<string, string> = {
+  alert_triggered: "Alert raised",
+  episode_ended: "Activity ended",
+  rule_transition: "Rule update",
+};
+
+export function eventKindLabel(kind: string): string {
+  return EVENT_KIND_LABELS[kind] ?? kind.replace(/_/g, " ");
+}
+
+/** Rewrite raw detector-prefixed frame text into client-readable wording while keeping originals in details. */
+export function cleanObservation(description: string, zoneId?: string): string {
+  if (/no supported objects detected/i.test(description)) {
+    return "No monitored objects detected in this sample.";
+  }
+  const stripped = description
+    .replace(/^YOLO11n\+ByteTrack detected\s+/i, "")
+    .replace(/\bdetected in\b/i, "detected in");
+  if (stripped !== description) {
+    const loc = zoneId ? ` in ${zoneLabel(zoneId)}` : "";
+    const base = stripped.replace(/\.\s*$/, "");
+    if (!/\bin\b/i.test(base) && loc) return `${base} detected${loc}.`;
+    return `${base} detected.`;
+  }
+  return description;
+}
+
+export function scenarioDisplayName(name: string, title?: string): string {
+  if (title && !title.includes("(Real YOLO11n)")) return title;
+  const fallback: Record<string, string> = {
+    "outdoor-real-v1": "Outdoor traffic & walkway",
+    "people-flow-real-v1": "Pedestrian walkway",
+    "worker-zone-real-v1": "Industrial worker zone",
+    "gate-walk-real-v1": "Entry gate walkthrough",
+    "night-yard-v1": "Overnight yard patrol",
+    "north-gate-v1": "Daytime north gate patrol",
+  };
+  return fallback[name] ?? (title?.replace(/\s*\(Real YOLO11n\)\s*/i, "").trim() || name);
 }
 
 export function severityClass(severity: string): string {

@@ -429,9 +429,9 @@ def get_mission_summary(
         one_sentence = f"Run {run_id} has not indexed any observations yet (insufficient evidence)."
     elif len(inc_rows) == 0:
         gap_clause = (
-            f"({_pl(unknown_frames, 'unknown frame')} out of {_pl(total_frames, 'sampled second')}; {coverage_pct}% available)"
+            f"({_pl(unknown_frames, 'unavailable sample')} out of {_pl(total_frames, 'one-second sample')}; {coverage_pct}% available)"
             if unknown_frames > 0
-            else f"(all {_pl(total_frames, 'sampled second')} were available)"
+            else f"(all {_pl(total_frames, 'one-second sample')} were available)"
         )
         one_sentence = (
             f"No incidents were recorded during this {run_row['source_type']} run "
@@ -440,9 +440,9 @@ def get_mission_summary(
     else:
         peak = inc_rows[0]
         gap_clause = (
-            f", and {_pl(total_frames - unknown_frames, 'sampled second')} of {total_frames} were available ({coverage_pct}%)."
+            f", and {_pl(total_frames - unknown_frames, 'one-second sample')} of {total_frames} were available ({coverage_pct}%)."
             if unknown_frames > 0
-            else f", and all {_pl(total_frames, 'sampled second')} were available."
+            else f", and all {_pl(total_frames, 'one-second sample')} were available."
         )
         scenario_label = run_row["scenario"] or "manual"
         if len(inc_rows) == 1:

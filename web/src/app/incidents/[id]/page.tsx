@@ -5,7 +5,7 @@ import { ArrowLeft, CheckCircle2, History, ShieldAlert, Sparkles } from "lucide-
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { fmtSeq, severityClass, skyApi, statusClass } from "@/lib/api";
+import { cleanObservation, eventKindLabel, fmtSeq, formatCitationLink, ruleLabel, severityClass, skyApi, statusClass, zoneLabel } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 function IncidentDetailInner() {
@@ -86,27 +86,35 @@ function IncidentDetailInner() {
       </Link>
 
       {/* Header */}
-      <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 space-y-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${severityClass(inc.severity)}`}>
-              {inc.severity} · risk {inc.risk_score}/100
+              {inc.severity} · priority {inc.risk_score}/100
             </span>
             <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
-              {inc.status} · v{inc.version}
+              Incident {inc.status}
             </span>
-            <span className="mono text-[11px] px-2 py-0.5 rounded border border-[#282828] text-[#b4b4bc]">
-              {inc.rule_id}
+            <span className="text-[11px] px-2 py-0.5 rounded border border-[#282828] text-[#b4b4bc]">
+              {ruleLabel(inc.rule_id)}
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{inc.title}</h1>
-          <div className="mono text-xs text-[#f05a1f]">{inc.citation}</div>
-          <div className="text-xs text-[#b4b4bc]">
-            Zone: <span className="text-[#f5f5f4]">{inc.zone}</span> · Observed:{" "}
-            <span className="text-[#f5f5f4]">{(inc.observed_ms / 1000).toFixed(0)} s</span> · Window:{" "}
-            <span className="mono text-[#f5f5f4]">
-              {fmtSeq(inc.start_seq)} → {inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
+          <div className="text-xs text-[#b4b4bc] flex flex-wrap items-center gap-3">
+            <span>Location: <span className="text-[#f5f5f4]">{zoneLabel(inc.zone)}</span></span>
+            <span>Duration: <span className="text-[#f5f5f4]">{(inc.observed_ms / 1000).toFixed(0)} s</span></span>
+            <span>
+              Time in recording:{" "}
+              <span className="mono text-[#f5f5f4]">
+                {fmtSeq(inc.start_seq)}–{inc.end_seq !== null ? fmtSeq(inc.end_seq) : "ongoing"}
+              </span>
             </span>
+            <Link
+              href={`/replay?seq=${inc.start_seq}`}
+              className="text-[#f05a1f] hover:underline"
+            >
+              {formatCitationLink(inc.citation)} →
+            </Link>
           </div>
           {inc.recommendation && (
             <div className="mt-2 rounded-lg bg-[#121212] border border-orange-500/30 px-3 py-2 text-xs text-[#ffd4c2]">
@@ -115,10 +123,15 @@ function IncidentDetailInner() {
             </div>
           )}
         </div>
-        <div className="text-right mono text-[11px] text-[#8e8e98]">
-          <div>ID: {inc.id}</div>
-          <div className="mt-1">RUN: {inc.run_id}</div>
-        </div>
+        <details className="text-[11px] text-[#b4b4bc]">
+          <summary className="cursor-pointer text-[#8e8e98] hover:text-[#f5f5f4] select-none">
+            Technical details &amp; audit reference
+          </summary>
+          <div className="mono mt-1.5 bg-[#121212] border border-[#282828] rounded p-2 space-y-1">
+            <div>Citation: {inc.citation}</div>
+            <div>Incident ID: {inc.id} · Run ID: {inc.run_id} · Revision: {inc.version} · Rule: {inc.rule_id}</div>
+          </div>
+        </details>
       </div>
 
       {/* Uncertainty Notice */}
@@ -143,6 +156,9 @@ function IncidentDetailInner() {
               {inc.risk_breakdown.total} / 100
             </span>
           </div>
+          <p className="text-[11px] text-[#b4b4bc]">
+            Weighted priority score (not a probability) combining zone sensitivity, time, duration, behavior, and prior incidents.
+          </p>
           <div className="space-y-3 pt-1">
             {breakdownRows.map((row) => {
               const pct = Math.round((row.val / row.max) * 100);
@@ -241,7 +257,7 @@ function IncidentDetailInner() {
               className="h-9 px-3.5 rounded-lg bg-[#1f1f1f] border border-orange-500/40 text-[#ffb08f] text-xs font-medium flex items-center gap-1.5 hover:bg-orange-500/15 disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {annotateMutation.isPending ? "Annotating…" : "Run AI Annotation"}
+              {annotateMutation.isPending ? "Generating…" : "Generate AI Note"}
             </button>
           </div>
           {annotateMutation.isError && (
@@ -271,20 +287,20 @@ function IncidentDetailInner() {
       {/* Before/During/After Evidence Bundle */}
       <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Before / During / After Frame Evidence</h2>
+          <h2 className="text-sm font-semibold">Footage Around the Incident</h2>
           <div className="flex flex-wrap gap-1.5">
             {(inc.evidence ?? []).map((ev) => (
               <button
                 key={ev.id}
                 type="button"
                 onClick={() => setSelectedEventId(ev.id)}
-                className={`mono text-[11px] px-2.5 py-1 rounded border ${
+                className={`text-[11px] px-2.5 py-1 rounded border ${
                   activeEvId === ev.id
                     ? "border-[#f05a1f] bg-orange-500/15 text-[#ffb08f]"
                     : "border-[#282828] text-[#b4b4bc]"
                 }`}
               >
-                {ev.kind} ({ev.start_seq}–{ev.end_seq})
+                {eventKindLabel(ev.kind)} ({fmtSeq(ev.start_seq)}–{fmtSeq(ev.end_seq)})
               </button>
             ))}
           </div>
@@ -296,10 +312,9 @@ function IncidentDetailInner() {
                 <tr className="text-left text-[11px] mono uppercase text-[#b4b4bc] border-b border-[#282828]">
                   <th className="py-2 pr-3">Time</th>
                   <th className="py-2 pr-3">Object</th>
-                  <th className="py-2 pr-3">Track</th>
-                  <th className="py-2 pr-3">Zone</th>
+                  <th className="py-2 pr-3">Location</th>
                   <th className="py-2 pr-3">Observation</th>
-                  <th className="py-2">Window</th>
+                  <th className="py-2">Timing</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#282828]">
@@ -309,17 +324,14 @@ function IncidentDetailInner() {
                     className={f.in_event ? "bg-orange-500/5" : ""}
                   >
                     <td className="py-2 pr-3 mono text-[#f05a1f]">{fmtSeq(f.seq)}</td>
-                    <td className="py-2 pr-3 mono">{f.object}</td>
-                    <td className="py-2 pr-3 mono text-[#a1a1aa]">
-                      {f.raw_id !== null ? `#${f.raw_id}` : "—"}
-                    </td>
-                    <td className="py-2 pr-3 mono text-[#a1a1aa]">{f.zone}</td>
-                    <td className="py-2 pr-3 text-[#d4d4d8]">{f.description}</td>
-                    <td className="py-2 mono text-[11px]">
+                    <td className="py-2 pr-3 capitalize">{f.object === "empty" ? "None" : f.object === "unknown" ? "Unavailable" : f.object}</td>
+                    <td className="py-2 pr-3 text-[#b4b4bc]">{zoneLabel(f.zone)}</td>
+                    <td className="py-2 pr-3 text-[#d4d4d8]">{cleanObservation(f.description, f.zone)}</td>
+                    <td className="py-2 text-[11px]">
                       {f.in_event ? (
-                        <span className="text-[#ff8b5e]">IN EVENT</span>
+                        <span className="text-[#ff8b5e]">During</span>
                       ) : (
-                        <span className="text-[#b4b4bc]">context</span>
+                        <span className="text-[#b4b4bc]">Before or after</span>
                       )}
                     </td>
                   </tr>
@@ -339,7 +351,7 @@ function IncidentDetailInner() {
           <h2 className="text-sm font-semibold">Status History</h2>
         </div>
         {(inc.audit ?? []).length === 0 ? (
-          <div className="text-xs text-[#a1a1aa]">No operator transitions recorded yet.</div>
+          <div className="text-xs text-[#b4b4bc]">No status changes recorded yet.</div>
         ) : (
           <div className="divide-y divide-[#282828] text-xs">
             {(inc.audit ?? []).map((a) => (

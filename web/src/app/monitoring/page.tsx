@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pause, PenTool, Play, RotateCcw } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
-import { fmtSeq, skyApi, statusClass } from "@/lib/api";
+import { cleanObservation, fmtSeq, scenarioDisplayName, skyApi, statusClass, zoneLabel } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 import type { ZoneConfig } from "@/lib/types";
 
@@ -194,11 +194,11 @@ export default function MonitoringPage() {
                 .sort((a, b) => (a.source_type === b.source_type ? a.name.localeCompare(b.name) : a.source_type === "prerecorded" ? -1 : 1))
                 .map((s) => (
                   <option key={s.name} value={s.name}>
-                    {s.name} ({s.duration_s}s · {s.source_type === "prerecorded" ? "Real YOLO11n" : "Simulated"})
+                    {scenarioDisplayName(s.name, s.title)} ({s.duration_s}s · {s.source_type === "prerecorded" ? "Recorded footage" : "Simulated"})
                   </option>
                 ))
             ) : (
-              <option value={selectedScenario}>{selectedScenario}</option>
+              <option value={selectedScenario}>{scenarioDisplayName(selectedScenario)}</option>
             )}
           </select>
           <button
@@ -285,9 +285,9 @@ export default function MonitoringPage() {
             </div>
 
             {isClearEndFrame && (
-              <div className="text-[11px] text-[#a1a1aa] bg-[#121212] border border-[#282828] px-3 py-1.5">
-                End of run (<span className="mono text-[#f5f5f4]">{fmtSeq(activeFrame?.seq)}</span>): scene is clear.{" "}
-                <strong className="text-[#f05a1f]">Click any colored bar below</strong> to inspect bounding boxes &amp; track IDs on earlier frames.
+              <div className="text-[11px] text-[#b4b4bc] bg-[#121212] border border-[#282828] px-3 py-1.5">
+                No monitored objects detected in the final sample (<span className="mono text-[#f5f5f4]">{fmtSeq(activeFrame?.seq)}</span>).{" "}
+                <strong className="text-[#f05a1f]">Select a time below</strong> to review earlier detections.
               </div>
             )}
 
@@ -300,14 +300,16 @@ export default function MonitoringPage() {
                 onAddZone={handleAddZone}
                 sourceLabel={
                   snap?.source_type === "prerecorded"
-                    ? `prerecorded · ${snap.model_version}`
-                    : snap?.source_type ?? "simulated"
+                    ? "Recorded footage"
+                    : snap?.source_type === "runtime"
+                    ? "Uploaded video"
+                    : "Simulated patrol"
                 }
               />
               {snap?.video_url && (
                 <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
                   <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
-                    <span className="text-[#f05a1f]">REAL VIDEO · {snap.model_version}</span>
+                    <span className="text-[#f05a1f]">Recorded Footage</span>
                     <span className="text-[#b4b4bc]">Synced · 1 frame per second</span>
                   </div>
                   <video
@@ -338,8 +340,8 @@ export default function MonitoringPage() {
                 <span className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1"><i className="w-2 h-2 bg-[#f05a1f] inline-block" /> Vehicle</span>
                   <span className="inline-flex items-center gap-1"><i className="w-2 h-2 bg-[#e5e5e5] inline-block" /> Person</span>
-                  <span className="inline-flex items-center gap-1"><i className="w-2 h-2 bg-amber-500/80 inline-block" /> Unknown gap</span>
-                  <span className="inline-flex items-center gap-1"><i className="w-2 h-2 bg-[#383838] inline-block" /> Clear / empty</span>
+                  <span className="inline-flex items-center gap-1" title="Sample unavailable due to missing footage or signal loss"><i className="w-2 h-2 bg-amber-500/80 inline-block" /> Unavailable sample</span>
+                  <span className="inline-flex items-center gap-1" title="No monitored objects (person, car, truck, bus, motorcycle, bicycle) detected"><i className="w-2 h-2 bg-[#383838] inline-block" /> No monitored objects</span>
                   <span className="inline-flex items-center gap-1"><i className="w-2 h-2 bg-[#1f1f1f] border border-[#333] inline-block" /> Pending</span>
                 </span>
                 <span>{fmtSeq(totalSlots - 1)}</span>
@@ -381,60 +383,70 @@ export default function MonitoringPage() {
         <div className="space-y-3">
           <div className="bg-[#161616] border border-[#282828] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Telemetry Readout</h2>
-              <span className="mono text-[10px] text-[#a1a1aa]">
-                t={fmtSeq(playheadSeq ?? 0)}
+              <h2 className="text-sm font-semibold">{snap?.source_type === "prerecorded" ? "Sample Details" : "Telemetry Readout"}</h2>
+              <span className="mono text-[11px] text-[#b4b4bc]">
+                {fmtSeq(playheadSeq ?? 0)}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs mono">
-              {[
-                ["ALTITUDE", activeFrame ? `${activeFrame.altitude_m} m` : "—"],
-                ["BATTERY", batteryText],
-                ["HEADING", headingText],
-                ["SPEED", speedText],
-                ["ZONE", activeFrame?.zone ?? "—"],
-                ["TRACK ID", trackText],
-              ].map(([label, val]) => (
-                <div key={label} className="bg-[#121212] border border-[#282828] px-2.5 py-2">
-                  <div className="text-[10px] text-[#a1a1aa]">{label}</div>
-                  <div className={`mt-0.5 truncate ${val.startsWith("N/A") || val.startsWith("None") ? "text-[#71717a]" : "text-[#f5f5f4]"}`}>
-                    {val}
-                  </div>
-                </div>
-              ))}
+            <div className="text-xs text-[#f5f5f4]">
+              {activeFrame ? cleanObservation(activeFrame.description, activeFrame.zone) : "Select a recording or patrol."}
             </div>
-            {tel?.battery_pct == null && snap?.scenario === "north-gate-v1" && (
-              <p className="text-[11px] text-[#71717a]">
-                north-gate-v1 tracks altitude and zone only. Switch to{" "}
-                <span className="mono text-[#a1a1aa]">night-yard-v1</span> for full battery, heading, and speed telemetry.
-              </p>
-            )}
+            <div className="text-[11px] text-[#b4b4bc]">
+              Monitored objects: person, car, truck, bus, motorcycle, bicycle.
+            </div>
+            <details className="text-[11px] text-[#b4b4bc] pt-1">
+              <summary className="cursor-pointer text-[#8e8e98] hover:text-[#f5f5f4] select-none">
+                Technical details
+              </summary>
+              <div className="grid grid-cols-2 gap-2 text-xs mono mt-2">
+                {[
+                  ["ALTITUDE", activeFrame ? `${activeFrame.altitude_m} m` : "—"],
+                  ["BATTERY", batteryText],
+                  ["HEADING", headingText],
+                  ["SPEED", speedText],
+                  ["ZONE", activeFrame?.zone ? zoneLabel(activeFrame.zone) : "—"],
+                  ["TRACK ID", trackText],
+                ].map(([label, val]) => (
+                  <div key={label} className="bg-[#121212] border border-[#282828] px-2.5 py-2">
+                    <div className="text-[11px] text-[#b4b4bc]">{label}</div>
+                    <div className={`mt-0.5 truncate ${val.startsWith("N/A") || val.startsWith("None") ? "text-[#8e8e98]" : "text-[#f5f5f4]"}`}>
+                      {val}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {snap?.model_version && (
+                <div className="mono text-[11px] text-[#8e8e98] mt-2">
+                  Detector: {snap.model_version} · Source: {snap.source_type}
+                </div>
+              )}
+            </details>
           </div>
 
           <div className="bg-[#161616] border border-[#282828] p-3.5">
             <div className="flex items-center justify-between mb-2.5">
-              <h2 className="text-sm font-semibold">Frame Index</h2>
+              <h2 className="text-sm font-semibold">Timeline Samples</h2>
               <select
-                aria-label="Filter frames by object"
+                aria-label="Filter samples by object"
                 value={objectFilter}
                 onChange={(e) => setObjectFilter(e.target.value)}
                 className="h-7 bg-[#121212] border border-[#282828] px-2 text-[11px]"
               >
                 <option value="">All</option>
-                <option value="person">person</option>
-                <option value="car">car</option>
-                <option value="truck">truck</option>
-                <option value="bicycle">bicycle</option>
-                <option value="motorcycle">motorcycle</option>
-                <option value="empty">empty</option>
-                <option value="unknown">unknown</option>
+                <option value="person">Person</option>
+                <option value="car">Car</option>
+                <option value="truck">Truck</option>
+                <option value="bicycle">Bicycle</option>
+                <option value="motorcycle">Motorcycle</option>
+                <option value="empty">No monitored objects</option>
+                <option value="unknown">Unavailable</option>
               </select>
             </div>
             <div className="max-h-[280px] overflow-y-auto divide-y divide-[#282828]">
               {framesLoading && !!activeRunId ? (
-                <div className="py-8 text-center text-xs text-[#b4b4bc]">Loading frames…</div>
+                <div className="py-8 text-center text-xs text-[#b4b4bc]">Loading samples…</div>
               ) : frames.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#b4b4bc]">No matching frames committed yet.</div>
+                <div className="py-8 text-center text-xs text-[#b4b4bc]">No matching samples found.</div>
               ) : (
                 frames
                   .slice()
@@ -449,8 +461,8 @@ export default function MonitoringPage() {
                       }`}
                     >
                       <span className="mono text-[#f05a1f] shrink-0">{fmtSeq(f.seq)}</span>
-                      <span className="text-[#d4d4d8] flex-1 leading-snug">{f.description}</span>
-                      <span className="mono text-[11px] text-[#b4b4bc] shrink-0">{f.zone}</span>
+                      <span className="text-[#d4d4d8] flex-1 leading-snug">{cleanObservation(f.description, f.zone)}</span>
+                      <span className="text-[11px] text-[#b4b4bc] shrink-0">{zoneLabel(f.zone)}</span>
                     </button>
                   ))
               )}

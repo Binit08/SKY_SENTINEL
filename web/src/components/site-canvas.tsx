@@ -182,14 +182,10 @@ export function SiteCanvas({
       }
     }
 
-    // Corner HUD watermark
+    // Clean corner source badge (technical diagnostics kept in expandable details)
     ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
-    ctx.fillText(
-      `SOURCE: ${sourceLabel.toUpperCase()}  ·  SEQ: ${frame?.seq ?? "—"}  ·  ALT: ${frame?.altitude_m ?? "—"}m`,
-      14,
-      h - 12
-    );
+    ctx.fillStyle = "rgba(180, 180, 188, 0.9)";
+    ctx.fillText(sourceLabel.toUpperCase(), 14, h - 12);
   }, [frame, zones, height, draftPoints, showGrid, sourceLabel]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -222,23 +218,28 @@ export function SiteCanvas({
         className={drawingMode ? "cursor-crosshair block" : "block"}
       />
       {drawingMode && (
-        <div className="absolute top-3 right-3 flex items-center gap-2 bg-[#161616]/95 border border-orange-500/40 rounded-md px-3 py-1.5 text-xs">
-          <span className="text-[#ff8b5e] mono">Points: {draftPoints.length}</span>
-          <button
-            type="button"
-            disabled={draftPoints.length < 3}
-            onClick={commitDraft}
-            className="px-2 py-0.5 rounded bg-cyan-400 text-[#111111] font-semibold disabled:opacity-40"
-          >
-            Save Zone
-          </button>
-          <button
-            type="button"
-            onClick={() => setDraftPoints([])}
-            className="px-2 py-0.5 rounded border border-[#282828] text-[#a1a1aa] hover:text-white"
-          >
-            Clear
-          </button>
+        <div className="absolute top-3 right-3 max-w-[320px] space-y-1.5 bg-[#161616]/95 border border-orange-500/40 rounded-md px-3 py-2 text-xs">
+          <div className="text-[11px] text-[#d4d4d8]">
+            Click the map to mark the zone&apos;s corners (at least 3 points). Saving adds a custom restricted zone for this session.
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[#ff8b5e] mono">Points: {draftPoints.length}</span>
+            <button
+              type="button"
+              disabled={draftPoints.length < 3}
+              onClick={commitDraft}
+              className="px-2 py-0.5 rounded bg-[#f05a1f] text-[#111111] font-semibold disabled:opacity-40"
+            >
+              Save Zone
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraftPoints([])}
+              className="px-2 py-0.5 rounded border border-[#282828] text-[#b4b4bc] hover:text-white"
+            >
+              Clear
+            </button>
+          </div>
         </div>
       )}
     </div>

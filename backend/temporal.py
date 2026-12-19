@@ -419,7 +419,7 @@ def step_temporal_engine(
                     gap_count=r_ep["gaps"],
                     track_id=r_ep["raw_ids"][-1] if r_ep["raw_ids"] else None,
                     title=f"Restricted zone entry: {active_rz_obj.name if active_rz_obj else active_rz_id}",
-                    summary=f"Confirmed person inside restricted zone ({r_ep['streak']} consecutive samples).",
+                    summary=f"Person detected inside restricted zone ({r_ep['streak']} consecutive samples).",
                     uncertainty=_uncertainty_note(r_ep["raw_ids"], r_ep["gaps"], after_hours_flag, time_note),
                     risk=risk,
                     details={"raw_ids_seen": list(r_ep["raw_ids"]), "local_time": time_note},

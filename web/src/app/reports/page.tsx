@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Printer, ShieldAlert } from "lucide-react";
 import Link from "next/link";
-import { severityClass, skyApi, statusClass } from "@/lib/api";
+import { extractCitationSeq, formatCitationLink, scenarioDisplayName, severityClass, skyApi, statusClass } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 export default function ReportsPage() {
@@ -56,10 +56,25 @@ export default function ReportsPage() {
                 <div className="mono text-[10px] uppercase tracking-wider text-[#f05a1f]">
                   SkySentinel · Security Operations Report
                 </div>
-                <h2 className="text-xl font-semibold mt-1">{report.mission_title}</h2>
-                <div className="mono text-xs text-[#a1a1aa] mt-1">
-                  Run {report.run_id} · Scenario {report.scenario ?? "manual"} · Source: {report.source_type} · Config {report.config_hash}
+                <h2 className="text-xl font-semibold mt-1">
+                  {scenarioDisplayName(report.scenario ?? "", report.mission_title)}
+                </h2>
+                <div className="text-xs text-[#b4b4bc] mt-1">
+                  {report.source_type === "prerecorded"
+                    ? "Recorded footage"
+                    : report.source_type === "runtime"
+                    ? "Uploaded video"
+                    : "Simulated patrol"}{" "}
+                  · {report.total_frames} one-second samples
                 </div>
+                <details className="text-[11px] text-[#8e8e98] mt-1.5">
+                  <summary className="cursor-pointer hover:text-[#f5f5f4] select-none">
+                    Technical details
+                  </summary>
+                  <div className="mono mt-1">
+                    Run {report.run_id} · Scenario {report.scenario ?? "manual"} · Source {report.source_type} · Config {report.config_hash}
+                  </div>
+                </details>
               </div>
               <span className={`mono text-[10px] uppercase px-2.5 py-1 rounded border ${statusClass(report.status)}`}>
                 {report.status}
@@ -67,42 +82,50 @@ export default function ReportsPage() {
             </div>
 
             <div className="rounded-lg bg-[#121212] border border-orange-500/30 px-4 py-3">
-              <div className="mono text-[10px] uppercase text-[#f05a1f] mb-1">
-                One-Sentence Summary
+              <div className="mono text-[11px] uppercase text-[#f05a1f] mb-1">
+                Summary
               </div>
               <p className="text-sm text-[#f5f5f4]">{report.one_sentence_summary}</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                <div className="text-[#71717a] mono text-[10px]">COVERAGE</div>
-                <div className="text-lg font-semibold mono mt-1">{report.coverage_pct}%</div>
-                <div className="text-[11px] text-[#a1a1aa]">
-                  {report.unknown_frames} unknown / {report.total_frames} total
+                <div className="text-[#b4b4bc] mono text-[11px]">SAMPLED SECONDS</div>
+                <div className="text-lg font-semibold mono mt-1">
+                  {report.total_frames - report.unknown_frames} / {report.total_frames}
+                </div>
+                <div className="text-[11px] text-[#b4b4bc]">
+                  {report.total_frames - report.unknown_frames} of {report.total_frames} sampled seconds available
                 </div>
               </div>
               <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                <div className="text-[#71717a] mono text-[10px]">INCIDENTS</div>
+                <div className="text-[#b4b4bc] mono text-[11px]">INCIDENTS</div>
                 <div className="text-lg font-semibold mono mt-1">{report.incident_count}</div>
-                <div className="text-[11px] text-[#a1a1aa]">
+                <div className="text-[11px] text-[#b4b4bc]">
                   {Object.keys(report.incidents_by_rule).length}{" "}
-                  {Object.keys(report.incidents_by_rule).length === 1 ? "rule type" : "rule types"}
+                  {Object.keys(report.incidents_by_rule).length === 1 ? "alert category" : "alert categories"}
                 </div>
               </div>
               <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                <div className="text-[#71717a] mono text-[10px]">BATTERY RANGE</div>
+                <div className="text-[#b4b4bc] mono text-[11px]">BATTERY RANGE</div>
                 <div className="text-lg font-semibold mono mt-1">
                   {report.telemetry.min_battery_pct != null
                     ? `${report.telemetry.min_battery_pct}–${report.telemetry.max_battery_pct}%`
-                    : "—"}
+                    : "Not applicable"}
                 </div>
-                <div className="text-[11px] text-[#a1a1aa]">{report.telemetry.samples} samples</div>
+                <div className="text-[11px] text-[#b4b4bc]">
+                  {report.telemetry.min_battery_pct != null
+                    ? `${report.telemetry.samples} samples`
+                    : "Fixed camera source"}
+                </div>
               </div>
               <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                <div className="text-[#71717a] mono text-[10px]">SIGNAL LOSS</div>
+                <div className="text-[#b4b4bc] mono text-[11px]">SIGNAL LOSS</div>
                 <div className="text-lg font-semibold mono mt-1">{report.telemetry.signal_lost_samples}</div>
-                <div className="text-[11px] text-[#a1a1aa]">
-                  {report.telemetry.signal_lost_samples === 1 ? "dropped sample" : "dropped samples"}
+                <div className="text-[11px] text-[#b4b4bc]">
+                  {report.telemetry.signal_lost_samples === 1
+                    ? "sample unavailable due to signal loss"
+                    : "samples unavailable due to signal loss"}
                 </div>
               </div>
             </div>
@@ -122,7 +145,15 @@ export default function ReportsPage() {
                         {inc.severity} · {inc.risk_score}/100
                       </span>
                     </div>
-                    <div className="mono text-[11px] text-[#f05a1f]">{inc.citation}</div>
+                    <div className="text-xs">
+                      <Link
+                        href={`/replay?seq=${extractCitationSeq(inc.citation) ?? 0}`}
+                        title={inc.citation}
+                        className="text-[#f05a1f] hover:underline"
+                      >
+                        {formatCitationLink(inc.citation)} →
+                      </Link>
+                    </div>
                     {inc.recommendation && (
                       <div className="text-xs text-[#d4d4d8]">
                         <span className="text-[#e5e5e5] font-medium">Recommendation:</span> {inc.recommendation}

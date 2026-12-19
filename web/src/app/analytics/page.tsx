@@ -59,18 +59,19 @@ export default function AnalyticsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 text-xs mono text-[#a1a1aa]">
-            <span>Generated: {report.generated_at_utc}</span>
-            <span>·</span>
-            <span>Engine: {report.engine_version}</span>
-            <span>·</span>
-            <span>Source: {report.source}</span>
+          <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-1.5 text-xs">
+            <h2 className="text-sm font-semibold text-[#f5f5f4]">Test Results Summary</h2>
+            <p className="leading-relaxed text-[#b4b4bc]">
+              Measured on the built-in test recordings (2 simulated patrols and 1 labeled test sequence — not general field accuracy).
+              Grouping repeated detections into one incident reduced alert counts, requiring consecutive samples reduced single-frame false alarms in the tested cases,
+              and triggering AI analysis only on meaningful events lowered AI usage.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {dedupExp && (
               <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
-                <h2 className="text-sm font-semibold">{dedupExp.title}</h2>
+                <h2 className="text-sm font-semibold">Alerts Without vs. With Grouping</h2>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={dedupExp.rows}>
@@ -88,7 +89,7 @@ export default function AnalyticsPage() {
 
             {fpsExp && (
               <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
-                <h2 className="text-sm font-semibold">{fpsExp.title}</h2>
+                <h2 className="text-sm font-semibold">Processing Time by Sampling Rate</h2>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={fpsExp.rows}>
@@ -107,7 +108,7 @@ export default function AnalyticsPage() {
           {geminiExp && (
             <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">{geminiExp.title}</h2>
+                <h2 className="text-sm font-semibold">AI Usage: Every Second vs. Key Events Only</h2>
                 <span className="mono text-[10px] text-[#a1a1aa]">{geminiExp.pricing_note}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mono">
@@ -126,22 +127,21 @@ export default function AnalyticsPage() {
             </div>
           )}
 
-          {/* Interpretation + Expandable Technical Details */}
-          <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2 text-xs text-[#d4d4d8]">
-            <h2 className="text-sm font-semibold text-[#f5f5f4]">What These Benchmarks Show</h2>
-            <p className="leading-relaxed text-[#b4b4bc]">
-              Measured on recorded scenarios in this repository: grouping repeat detections into single incidents reduces alert noise,
-              temporal confirmation eliminates single-frame false positives, and calling Gemini only on meaningful events cuts AI call volume.
-              Expand any experiment below to inspect the raw measurements.
-            </p>
-          </div>
+          {/* Expandable Technical Details */}
           <details className="rounded-xl bg-[#161616] border border-[#282828] p-4 group">
             <summary className="cursor-pointer text-xs font-semibold text-[#f05a1f] select-none list-none flex items-center justify-between">
-              <span>Technical Details (Raw Experiment Results · {report.experiments.length} experiments)</span>
+              <span>Technical Details ({report.experiments.length} experiments · engine &amp; raw results)</span>
               <span className="mono text-[11px] text-[#b4b4bc] group-open:hidden">Expand</span>
               <span className="mono text-[11px] text-[#b4b4bc] hidden group-open:inline">Hide</span>
             </summary>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+            <div className="mono text-[11px] text-[#b4b4bc] pt-3 flex flex-wrap gap-3">
+              <span>Generated: {report.generated_at_utc}</span>
+              <span>·</span>
+              <span>Engine: {report.engine_version}</span>
+              <span>·</span>
+              <span>Source: {report.source}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
               {report.experiments.map((exp) => (
                 <div key={exp.id} className="rounded-lg bg-[#121212] border border-[#282828] p-3 space-y-2">
                   <h3 className="text-xs font-semibold text-[#f5f5f4]">{exp.title}</h3>

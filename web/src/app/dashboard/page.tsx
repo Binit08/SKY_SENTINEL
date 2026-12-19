@@ -21,7 +21,7 @@ import {
   YAxis,
 } from "recharts";
 import { SiteCanvas } from "@/components/site-canvas";
-import { fmtSeq, severityClass, skyApi, statusClass } from "@/lib/api";
+import { cleanObservation, fmtSeq, scenarioDisplayName, severityClass, skyApi, statusClass, zoneLabel } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 export default function DashboardPage() {
@@ -134,11 +134,11 @@ export default function DashboardPage() {
                 .sort((a, b) => (a.source_type === b.source_type ? a.name.localeCompare(b.name) : a.source_type === "prerecorded" ? -1 : 1))
                 .map((s) => (
                   <option key={s.name} value={s.name}>
-                    {s.name} ({s.duration_s}s · {s.source_type === "prerecorded" ? "Real YOLO11n+ByteTrack" : "Simulated"})
+                    {scenarioDisplayName(s.name, s.title)} ({s.duration_s}s · {s.source_type === "prerecorded" ? "Recorded footage" : "Simulated patrol"})
                   </option>
                 ))
             ) : (
-              <option value={selectedScenario}>{selectedScenario}</option>
+              <option value={selectedScenario}>{scenarioDisplayName(selectedScenario)}</option>
             )}
           </select>
           <button
@@ -182,9 +182,9 @@ export default function DashboardPage() {
       {dropdownMismatch && (
         <div className="border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
           <span>
-            Currently viewing <strong className="mono">{snap?.scenario}</strong>. Click{" "}
-            <strong>{isSelectedPrerecorded ? "Switch & Analyze" : "Switch & Launch"}</strong> to start{" "}
-            <strong className="mono">{selectedScenario}</strong>.
+            Currently viewing <strong>{scenarioDisplayName(snap?.scenario ?? "")}</strong>. Click{" "}
+            <strong>{isSelectedPrerecorded ? "Switch & Analyze" : "Switch & Launch"}</strong> to open{" "}
+            <strong>{scenarioDisplayName(selectedScenario, selectedMeta?.title)}</strong>.
           </span>
         </div>
       )}
@@ -199,8 +199,8 @@ export default function DashboardPage() {
       {summary?.one_sentence_summary && (
         <div className="bg-[#161616] border border-[#282828] border-l-2 border-l-[#f05a1f] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5 flex-1 min-w-[260px]">
-            <div className="mono text-[10px] uppercase tracking-[0.14em] text-[#f05a1f]">
-              Run Summary
+            <div className="mono text-[11px] uppercase tracking-[0.14em] text-[#f05a1f]">
+              Summary
             </div>
             <p className="text-[13px] text-[#f5f5f4] leading-snug">{summary.one_sentence_summary}</p>
           </div>
@@ -216,8 +216,8 @@ export default function DashboardPage() {
       {/* Compact KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-[#161616] border border-[#282828] px-4 py-3">
-          <div className="flex items-center justify-between text-[11px] text-[#a1a1aa]">
-            <span>Mission Status</span>
+          <div className="flex items-center justify-between text-[11px] text-[#b4b4bc]">
+            <span>{snap?.source_type === "prerecorded" ? "Recording Analysis" : "Patrol Status"}</span>
             <Radar className="h-3.5 w-3.5 text-[#f05a1f]" />
           </div>
           <div className="mt-1.5 flex items-center gap-2 flex-wrap">
@@ -225,7 +225,7 @@ export default function DashboardPage() {
               {snap?.status ?? "Idle"}
             </span>
             {snap && (
-              <span className={`mono text-[10px] px-1.5 py-0.5 border tabular-nums ${statusClass(snap.status)}`}>
+              <span className={`mono text-[11px] px-1.5 py-0.5 border tabular-nums ${statusClass(snap.status)}`}>
                 {indexedCount} / {totalCount} s
               </span>
             )}
@@ -255,24 +255,26 @@ export default function DashboardPage() {
         </div>
 
         <div className="bg-[#161616] border border-[#282828] px-4 py-3">
-          <div className="flex items-center justify-between text-[11px] text-[#a1a1aa]">
-            <span>Drone Telemetry</span>
+          <div className="flex items-center justify-between text-[11px] text-[#b4b4bc]">
+            <span>{snap?.source_type === "prerecorded" ? "Source Status" : "Drone Telemetry"}</span>
             <Battery className="h-3.5 w-3.5 text-[#e5e5e5]" />
           </div>
-          <div className="mt-1.5 flex items-center gap-2.5 text-xs mono">
-            <span className={tel?.battery_pct != null ? "text-[#f5f5f4]" : "text-[#a1a1aa]"}>
-              {tel?.battery_pct != null
-                ? `Batt ${tel.battery_pct.toFixed(1)}%`
-                : snap?.source_type === "prerecorded"
-                ? "Batt N/A (fixed cam)"
-                : "Batt N/A"}
-            </span>
-            <span className="text-[#52525b]">·</span>
-            <span className="flex items-center gap-1">
-              <Signal className={`h-3 w-3 ${tel?.signal_ok === 0 ? "text-red-400" : "text-emerald-400"}`} />
-              {tel ? (tel.signal_ok ? "Link OK" : "Link LOST") : "No link"}
-            </span>
-          </div>
+          {snap?.source_type === "prerecorded" ? (
+            <div className="mt-1.5 text-xs text-[#f5f5f4]">
+              Fixed camera · Recorded footage
+            </div>
+          ) : (
+            <div className="mt-1.5 flex items-center gap-2.5 text-xs mono">
+              <span className={tel?.battery_pct != null ? "text-[#f5f5f4]" : "text-[#b4b4bc]"}>
+                {tel?.battery_pct != null ? `Battery ${tel.battery_pct.toFixed(1)}%` : "Battery N/A"}
+              </span>
+              <span className="text-[#52525b]">·</span>
+              <span className="flex items-center gap-1">
+                <Signal className={`h-3 w-3 ${tel?.signal_ok === 0 ? "text-red-400" : "text-emerald-400"}`} />
+                {tel ? (tel.signal_ok ? "Signal OK" : "Signal lost") : "No signal"}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -281,11 +283,11 @@ export default function DashboardPage() {
         <div className="xl:col-span-2 bg-[#161616] border border-[#282828] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold">Spatial Feed Overlay</h2>
-              <p className="text-xs text-[#a1a1aa] truncate">
+              <h2 className="text-sm font-semibold">Site View and Video</h2>
+              <p className="text-xs text-[#b4b4bc] truncate">
                 {snap?.latest_frame
-                  ? `${frameContextPrefix}${snap.latest_frame.description}`
-                  : "Launch a patrol scenario to stream committed 1 Hz observations."}
+                  ? `${frameContextPrefix}${cleanObservation(snap.latest_frame.description, snap.latest_frame.zone)}`
+                  : "Select a recording or simulated patrol to inspect one-second samples."}
               </p>
             </div>
             <Link
@@ -308,9 +310,9 @@ export default function DashboardPage() {
             />
             {snap?.video_url && (
               <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
-                <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[10px] mono">
-                  <span className="text-[#f05a1f]">REAL FOOTAGE · {snap.model_version}</span>
-                  <span className="text-[#a1a1aa]">12 FPS TRACKING</span>
+                <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
+                  <span className="text-[#f05a1f]">Recorded Footage</span>
+                  <span className="text-[#b4b4bc]">1 frame per second overlay</span>
                 </div>
                 <video
                   src={snap.video_url}
@@ -349,7 +351,7 @@ export default function DashboardPage() {
         {/* Active Alerts */}
         <div className="bg-[#161616] border border-[#282828] p-3.5 flex flex-col">
           <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-sm font-semibold">Alerts &amp; Episodes</h2>
+            <h2 className="text-sm font-semibold">Incidents</h2>
             <Link href="/incidents" className="text-xs text-[#f05a1f] hover:underline">
               View all →
             </Link>
@@ -376,12 +378,12 @@ export default function DashboardPage() {
                         {inc.risk_score}/100
                       </span>
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between gap-2 mono text-[10px]">
-                      <span className="text-[#a1a1aa]">
-                        {fmtSeq(inc.start_seq)}–{ended ? fmtSeq(inc.end_seq) : "now"} · {inc.zone}
+                    <div className="mt-1.5 flex items-center justify-between gap-2 mono text-[11px]">
+                      <span className="text-[#b4b4bc]">
+                        {fmtSeq(inc.start_seq)}–{ended ? fmtSeq(inc.end_seq) : "now"} · {zoneLabel(inc.zone)}
                       </span>
-                      <span className={ended ? "text-[#a1a1aa]" : "text-[#f05a1f]"}>
-                        {ended ? "Ended" : "Active"} · {inc.status}
+                      <span className={ended ? "text-[#b4b4bc]" : "text-[#f05a1f]"}>
+                        {ended ? "Activity ended" : "Activity ongoing"} · Incident {inc.status}
                       </span>
                     </div>
                     {inc.uncertainty_notes && (
