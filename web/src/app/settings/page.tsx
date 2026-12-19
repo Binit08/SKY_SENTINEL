@@ -30,10 +30,7 @@ export default function SettingsPage() {
     <div className="space-y-5 max-w-[1100px] mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Settings &amp; Rule Policy</h1>
-          <p className="text-sm text-[#a1a1aa] mt-1">
-            Changes apply to newly launched patrols and Simulation Lab reruns. Historical runs remain immutable.
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
         </div>
         <button
           type="button"

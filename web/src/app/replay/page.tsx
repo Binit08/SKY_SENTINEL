@@ -87,11 +87,7 @@ function ReplayInner() {
   return (
     <div className="space-y-5 max-w-[1300px] mx-auto">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Mission Replay</h1>
-        <p className="text-sm text-[#a1a1aa] mt-1">
-          Frame-by-frame evidence scrubbing locked to original frozen zone and rule revisions (
-          <span className="mono">{snap?.config_hash}</span>).
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight">Replay</h1>
       </div>
 
       <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-4">

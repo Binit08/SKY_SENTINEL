@@ -31,10 +31,7 @@ export default function ReportsPage() {
     <div className="space-y-5 max-w-[1100px] mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Mission Report</h1>
-          <p className="text-sm text-[#a1a1aa] mt-1">
-            Structured SQL-backed summary with verified frame citations, telemetry health, and uncertainty disclosure.
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Reports</h1>
         </div>
         <button
           type="button"

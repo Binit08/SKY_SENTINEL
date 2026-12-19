@@ -29,10 +29,7 @@ export default function IncidentsPage() {
     <div className="space-y-5 max-w-[1300px] mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Incident Center</h1>
-          <p className="text-sm text-[#a1a1aa] mt-1">
-            Evidence-backed security episodes with explainable risk scoring and optimistic-concurrency lifecycle controls.
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Incidents</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select

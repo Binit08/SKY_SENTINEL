@@ -183,12 +183,7 @@ export default function MonitoringPage() {
     <div className="space-y-4 max-w-[1440px] mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Live Monitoring</h1>
-          <p className="text-xs text-[#a1a1aa] mt-0.5">
-            {snap?.scenario
-              ? `Viewing ${snap.scenario} (${snap.source_type}) · click any bar on the timeline to inspect bounding boxes & track IDs`
-              : "Live patrol stream with bounding boxes, track IDs, and interactive zone polygons."}
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Monitoring</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select

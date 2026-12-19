@@ -62,10 +62,7 @@ export default function SimulationPage() {
   return (
     <div className="space-y-5 max-w-[1300px] mx-auto">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Simulation Lab</h1>
-        <p className="text-sm text-[#a1a1aa] mt-1">
-          Clone recorded mission observations under alternate rule thresholds or deduplication policies without mutating the original run.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight">Simulation</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

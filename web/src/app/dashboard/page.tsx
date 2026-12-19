@@ -29,12 +29,6 @@ export default function DashboardPage() {
   const { activeMissionId, activeRunId, selectedScenario, ruleConfig, customZones, setActive, setScenario } =
     useOpsStore();
 
-  const { data: health } = useQuery({
-    queryKey: ["health"],
-    queryFn: skyApi.health,
-    refetchInterval: 5000,
-  });
-
   const { data: scenarios } = useQuery({
     queryKey: ["scenarios"],
     queryFn: skyApi.scenarios,
@@ -116,21 +110,13 @@ export default function DashboardPage() {
       ? `End of run (t=${fmtSeq(snap.latest_frame.seq)}): `
       : `Live frame (t=${fmtSeq(snap.latest_frame.seq)}): `
     : "";
-  const aiLive = Boolean(
-    health?.ai_provider?.configured && health.ai_provider.circuit_breaker !== "open"
-  );
 
   return (
     <div className="space-y-4 max-w-[1440px] mx-auto">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Command Center</h1>
-          <p className="text-xs text-[#a1a1aa] mt-0.5">
-            {snap?.scenario
-              ? `Viewing ${snap.scenario} (${snap.source_type}) · deterministic rules & grounded citations`
-              : "Real-time mission telemetry, deterministic alerts, and grounded evidence citations."}
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -337,8 +323,8 @@ export default function DashboardPage() {
                 </strong>
               </span>
             </div>
-            <span title={`Internal change log cursor: ${snap?.change_seq ?? 0} | Run ID: ${snap?.run_id ?? "none"}`}>
-              Synced · {snap?.change_seq ?? 0} {snap?.change_seq === 1 ? "update" : "updates"}
+            <span className="text-[11px] text-[#a1a1aa]">
+              {snap?.event_count ?? 0} {snap?.event_count === 1 ? "event" : "events"}
             </span>
           </div>
         </div>
@@ -394,101 +380,53 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom Row: Telemetry Chart + Live AI Engine Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-[#161616] border border-[#282828] p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold">Telemetry History (Battery &amp; Altitude)</h2>
-            <span className="mono text-[10px] text-[#a1a1aa]">
-              {telemetry.length} committed {telemetry.length === 1 ? "sample" : "samples"}
-            </span>
-          </div>
-          {chartData.length < 2 ? (
-            <div className="h-40 flex items-center justify-center text-xs text-[#a1a1aa] border border-dashed border-[#282828]">
-              Waiting for telemetry samples…
-            </div>
-          ) : (
-            <div className="h-40">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData}>
-                  <XAxis dataKey="sec" stroke="#71717a" fontSize={11} tickFormatter={(v) => `${v}s`} />
-                  <YAxis stroke="#71717a" fontSize={11} domain={[0, 100]} />
-                  <Tooltip
-                    contentStyle={{
-                      background: "#121212",
-                      border: "1px solid #282828",
-                      borderRadius: "4px",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="battery"
-                    name="Battery %"
-                    stroke="#e5e5e5"
-                    fill="#e5e5e5"
-                    fillOpacity={0.12}
-                    connectNulls
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="altitude"
-                    name="Altitude m"
-                    stroke="#f05a1f"
-                    fill="#f05a1f"
-                    fillOpacity={0.14}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+      {/* Bottom Row: Telemetry Chart */}
+      <div className="bg-[#161616] border border-[#282828] p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold">Telemetry History</h2>
+          <span className="mono text-[10px] text-[#a1a1aa]">
+            {telemetry.length} {telemetry.length === 1 ? "sample" : "samples"}
+          </span>
         </div>
-
-        <div className="bg-[#161616] border border-[#282828] p-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">AI &amp; Vision Stack</h2>
-              <span
-                className={`mono text-[10px] uppercase px-2 py-0.5 border ${
-                  aiLive
-                    ? "border-[#f05a1f]/50 bg-[#f05a1f]/10 text-[#ff8b5e]"
-                    : "border-[#333333] bg-[#1f1f1f] text-[#a1a1aa]"
-                }`}
-              >
-                {aiLive ? "Live Agent" : "Local Rules"}
-              </span>
-            </div>
-            <p className="text-xs text-[#a1a1aa] mt-3 leading-relaxed">
-              8 deterministic security rules and 100-pt risk scoring run locally in atomic SQLite transactions.{" "}
-              {aiLive ? (
-                <>
-                  <strong className="text-[#f5f5f4]">{health?.ai_provider?.model ?? "gemini-2.5-flash"}</strong>{" "}
-                  is active for native tool-calling investigation on{" "}
-                  <Link href="/analyst" className="text-[#f05a1f] hover:underline">
-                    AI Investigator
-                  </Link>
-                  , alongside real <strong className="text-[#f5f5f4]">YOLO11n + ByteTrack</strong> footage.
-                </>
-              ) : (
-                <>
-                  No external API key detected;{" "}
-                  <Link href="/analyst" className="text-[#f05a1f] hover:underline">
-                    AI Investigator
-                  </Link>{" "}
-                  runs deterministic SQL routing cleanly offline.
-                </>
-              )}
-            </p>
+        {chartData.length < 2 ? (
+          <div className="h-40 flex items-center justify-center text-xs text-[#a1a1aa] border border-dashed border-[#282828]">
+            No telemetry samples yet.
           </div>
-          <div className="mt-4 pt-3 border-t border-[#282828] grid grid-cols-2 gap-2 text-[11px] mono text-[#a1a1aa]">
-            <div>
-              Events: <span className="text-[#f5f5f4] tabular-nums">{snap?.event_count ?? 0}</span>
-            </div>
-            <div>
-              Frames: <span className="text-[#f5f5f4] tabular-nums">{indexedCount}</span>
-            </div>
+        ) : (
+          <div className="h-40">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData}>
+                <XAxis dataKey="sec" stroke="#71717a" fontSize={11} tickFormatter={(v) => `${v}s`} />
+                <YAxis stroke="#71717a" fontSize={11} domain={[0, 100]} />
+                <Tooltip
+                  contentStyle={{
+                    background: "#121212",
+                    border: "1px solid #282828",
+                    borderRadius: "4px",
+                    fontSize: "12px",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="battery"
+                  name="Battery %"
+                  stroke="#e5e5e5"
+                  fill="#e5e5e5"
+                  fillOpacity={0.12}
+                  connectNulls
+                />
+                <Area
+                  type="monotone"
+                  dataKey="altitude"
+                  name="Altitude m"
+                  stroke="#f05a1f"
+                  fill="#f05a1f"
+                  fillOpacity={0.14}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

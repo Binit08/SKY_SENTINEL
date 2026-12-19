@@ -147,10 +147,6 @@ export function HeroDrone() {
       </div>
 
       {/* Technical Aerospace Monospace Readout */}
-      <div className="absolute top-11 left-7 mono text-[10px] tracking-[0.18em] uppercase text-[#a1a1aa] flex items-center gap-2">
-        <span className="inline-block w-1.5 h-1.5 bg-[#f05a1f]" />
-        <span>CAD · ACTIVE TRACK</span>
-      </div>
       <div className="absolute bottom-11 right-7 mono text-[10px] tracking-[0.16em] uppercase text-[#a1a1aa] tabular-nums flex items-center gap-4">
         <span>
           PIT <strong className="text-[#f5f5f4]">{readout.pitch >= 0 ? "+" : ""}{readout.pitch.toFixed(1)}°</strong>

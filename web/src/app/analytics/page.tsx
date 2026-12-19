@@ -29,10 +29,7 @@ export default function AnalyticsPage() {
     <div className="space-y-5 max-w-[1300px] mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Analytics &amp; Performance Lab</h1>
-          <p className="text-sm text-[#a1a1aa] mt-1">
-            Reproducible local measurements from <span className="mono">evals/run_benchmarks.py</span> — zero fabricated numbers.
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Analytics</h1>
         </div>
         <button
           type="button"

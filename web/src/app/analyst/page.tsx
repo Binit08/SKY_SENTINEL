@@ -39,11 +39,7 @@ export default function AnalystPage() {
     <div className="space-y-5 max-w-[1100px] mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">AI Investigator</h1>
-          <p className="text-sm text-[#a1a1aa] mt-1">
-            Natural-language Q&amp;A strictly grounded in parameterized SQL tools. Claims are backed by frame citations or refused with{" "}
-            <span className="mono text-amber-300">insufficient_evidence</span>.
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">Investigator</h1>
         </div>
         {activeRunId && (
           <span className="mono text-[11px] px-2.5 py-1 rounded-md bg-[#161616] border border-[#282828] text-[#a1a1aa]">
