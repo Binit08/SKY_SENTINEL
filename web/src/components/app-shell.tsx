@@ -150,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 dot-mesh-subtle">
         {/* Top Mobile/Context Header (Consolidated Live Health + Source Badges) */}
-        <header className="h-12 shrink-0 border-b border-[#262626] bg-[#111111]/90 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-12 shrink-0 border-b border-[#262626] bg-[#111111]/95 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 overflow-x-auto">
             <Link href="/" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
               <span className="w-2 h-2 bg-[#f05a1f] inline-block" />
