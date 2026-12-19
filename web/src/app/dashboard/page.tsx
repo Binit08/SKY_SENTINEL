@@ -38,21 +38,24 @@ export default function DashboardPage() {
     queryKey: ["snapshot", activeRunId],
     queryFn: () => skyApi.runSnapshot(activeRunId!),
     enabled: !!activeRunId,
-    refetchInterval: (q) => (q.state.data?.status === "running" ? 1000 : 4000),
+    retry: false,
+    refetchInterval: (q) => (q.state.status === "error" ? false : q.state.data?.status === "running" ? 1000 : 4000),
   });
 
   const { data: telemetry = [] } = useQuery({
     queryKey: ["telemetry", activeMissionId, activeRunId],
     queryFn: () => skyApi.telemetry(activeMissionId!, activeRunId ?? undefined),
     enabled: !!activeMissionId,
-    refetchInterval: snap?.status === "running" ? 1000 : 5000,
+    retry: false,
+    refetchInterval: (q) => (q.state.status === "error" ? false : snap?.status === "running" ? 1000 : 5000),
   });
 
   const { data: summary } = useQuery({
     queryKey: ["summary", activeRunId],
     queryFn: () => skyApi.runSummary(activeRunId!),
     enabled: !!activeRunId,
-    refetchInterval: snap?.status === "running" ? 1500 : 5000,
+    retry: false,
+    refetchInterval: (q) => (q.state.status === "error" ? false : snap?.status === "running" ? 1500 : 5000),
   });
 
   const launchMutation = useMutation({

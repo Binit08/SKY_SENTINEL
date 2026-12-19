@@ -45,21 +45,33 @@ export function AppShell({ children }: { children: ReactNode }) {
     refetchInterval: 5000,
   });
 
-  const { data: missions } = useQuery({
+  const { data: missions, isFetching: missionsFetching } = useQuery({
     queryKey: ["missions"],
     queryFn: skyApi.listMissions,
     refetchInterval: 4000,
   });
 
   useEffect(() => {
-    if (!activeMissionId && missions && missions.length > 0) {
-      const latest = missions[0];
-      setActive(latest.id, latest.active_run_id);
-      if (latest.scenario) {
-        setScenario(latest.scenario);
+    if (!missions || missionsFetching) return;
+    if (!activeMissionId) {
+      if (missions.length > 0) {
+        const latest = missions[0];
+        setActive(latest.id, latest.active_run_id);
+        if (latest.scenario) setScenario(latest.scenario);
+      }
+      return;
+    }
+    // Recover cleanly if backend restarted (e.g. ephemeral /tmp SQLite cleared)
+    if (!missions.some((m) => m.id === activeMissionId)) {
+      if (missions.length > 0) {
+        const latest = missions[0];
+        setActive(latest.id, latest.active_run_id);
+        if (latest.scenario) setScenario(latest.scenario);
+      } else {
+        setActive(null, null);
       }
     }
-  }, [activeMissionId, missions, setActive, setScenario]);
+  }, [activeMissionId, missions, missionsFetching, setActive, setScenario]);
 
   const dbConnected = !healthErr && health?.database === "connected";
   const activeMission = missions?.find((m) => m.active_run_id === activeRunId) ?? missions?.[0];
