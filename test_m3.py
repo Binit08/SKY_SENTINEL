@@ -203,3 +203,32 @@ class M3Tests(unittest.TestCase):
             )
             self.assertIn("events", safe_ev)
 
+    def test_exact_timestamp_queries_return_sample_or_insufficient_evidence(self):
+        _mid, rid = self._run_night_yard()
+        # night-yard-v1: seq 31..34 are unknown (signal loss); seq 0 is active; 09:59 is out of range
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            # Exact active timestamp
+            q_hit = self.client.post(
+                f"/api/runs/{rid}/questions",
+                json={"question": "What was detected at 00:08? Cite the sample."},
+            ).json()
+            self.assertEqual(q_hit["status"], "supported")
+            self.assertIn("00:08", q_hit["answer"])
+            self.assertTrue(any("frames=8–8" in c for c in q_hit["citations"]))
+
+            # Unavailable footage timestamp (signal loss at 00:29)
+            q_gap = self.client.post(
+                f"/api/runs/{rid}/questions",
+                json={"question": "What happened at 00:29?"},
+            ).json()
+            self.assertEqual(q_gap["status"], "insufficient_evidence")
+            self.assertIn("unavailable", q_gap["answer"].lower())
+
+            # Out-of-range timestamp
+            q_oor = self.client.post(
+                f"/api/runs/{rid}/questions",
+                json={"question": "What was detected at 09:59?"},
+            ).json()
+            self.assertEqual(q_oor["status"], "insufficient_evidence")
+            self.assertIn("no indexed sample", q_oor["answer"].lower())
+

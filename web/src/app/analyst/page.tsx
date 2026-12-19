@@ -236,26 +236,35 @@ export default function AnalystPage() {
                     </div>
                   </div>
 
-                  {item.citations.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="text-[11px] uppercase text-[#b4b4bc]">Referenced Incidents</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.citations.map((cite) => {
-                          const targetSeq = extractCitationSeq(cite);
-                          return (
-                            <Link
-                              key={cite}
-                              href={targetSeq !== null ? `/replay?seq=${targetSeq}` : "/incidents"}
-                              title={cite}
-                              className="text-xs px-2.5 py-1 bg-[#121212] border border-orange-500/30 text-[#f05a1f] hover:border-[#f05a1f]"
-                            >
-                              {formatCitationLink(cite)} →
-                            </Link>
-                          );
-                        })}
+                  {item.citations.length > 0 && (() => {
+                    const seenLabels = new Set<string>();
+                    const uniqueCitations = item.citations.filter((cite) => {
+                      const label = formatCitationLink(cite);
+                      if (seenLabels.has(label)) return false;
+                      seenLabels.add(label);
+                      return true;
+                    });
+                    return (
+                      <div className="space-y-1">
+                        <div className="text-[11px] uppercase text-[#b4b4bc]">Referenced Incidents &amp; Samples</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {uniqueCitations.map((cite) => {
+                            const targetSeq = extractCitationSeq(cite);
+                            return (
+                              <Link
+                                key={cite}
+                                href={targetSeq !== null ? `/replay?run=${encodeURIComponent(item.run_id)}&seq=${targetSeq}` : "/incidents"}
+                                title={cite}
+                                className="text-xs px-2.5 py-1 bg-[#121212] border border-orange-500/30 text-[#f05a1f] hover:border-[#f05a1f]"
+                              >
+                                {formatCitationLink(cite)} →
+                              </Link>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {item.follow_ups && item.follow_ups.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">

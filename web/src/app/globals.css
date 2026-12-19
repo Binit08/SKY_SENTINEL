@@ -76,8 +76,31 @@ body {
   header {
     display: none !important;
   }
-  body {
+  html,
+  body,
+  .dot-mesh-subtle {
     background: #ffffff !important;
+    background-image: none !important;
     color: #111111 !important;
+  }
+  main,
+  main * {
+    color: #111111 !important;
+    border-color: #d4d4d8 !important;
+  }
+  main [class*="bg-[#161616]"],
+  main [class*="bg-[#121212]"],
+  main [class*="bg-amber-500"] {
+    background: #ffffff !important;
+  }
+  main [class*="text-[#f05a1f]"],
+  main a {
+    color: #b43f0f !important;
+  }
+  details summary {
+    display: none !important;
+  }
+  details > :not(summary) {
+    display: block !important;
   }
 }

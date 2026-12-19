@@ -67,7 +67,7 @@ export default function ReportsPage() {
                     : "Simulated patrol"}{" "}
                   · {report.total_frames} one-second samples
                 </div>
-                <details className="text-[11px] text-[#8e8e98] mt-1.5">
+                <details className="text-[11px] text-[#8e8e98] mt-1.5 print:text-[#333333]">
                   <summary className="cursor-pointer hover:text-[#f5f5f4] select-none">
                     Technical details
                   </summary>
@@ -145,14 +145,17 @@ export default function ReportsPage() {
                         {inc.severity} · {inc.risk_score}/100
                       </span>
                     </div>
-                    <div className="text-xs">
+                    <div className="text-xs flex flex-wrap items-center gap-3">
                       <Link
-                        href={`/replay?seq=${extractCitationSeq(inc.citation) ?? 0}`}
+                        href={`/replay?run=${encodeURIComponent(report.run_id)}&seq=${extractCitationSeq(inc.citation) ?? 0}`}
                         title={inc.citation}
                         className="text-[#f05a1f] hover:underline"
                       >
                         {formatCitationLink(inc.citation)} →
                       </Link>
+                      <span className="hidden print:inline mono text-[10px] text-[#444444]">
+                        {inc.citation}
+                      </span>
                     </div>
                     {inc.recommendation && (
                       <div className="text-xs text-[#d4d4d8]">

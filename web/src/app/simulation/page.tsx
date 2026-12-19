@@ -137,7 +137,9 @@ export default function SimulationPage() {
           <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-[#121212] border border-[#282828] text-xs cursor-pointer">
             <div>
               <div className="text-[#f5f5f4]">Group repeat detections into one incident</div>
-              <div className="text-[11px] text-[#b4b4bc]">Prevents multiple alerts for the same ongoing activity</div>
+              <div className="text-[11px] text-[#b4b4bc]">
+                Prevents multiple alerts for the same ongoing activity. When off, activity-end records are omitted.
+              </div>
             </div>
             <input
               type="checkbox"

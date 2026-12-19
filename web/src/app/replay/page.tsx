@@ -12,23 +12,25 @@ import { useOpsStore } from "@/lib/store";
 function ReplayInner() {
   const search = useSearchParams();
   const { activeRunId } = useOpsStore();
+  const runId = search.get("run") || activeRunId;
   const targetSeqParam = search.get("seq");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const syncingFromVideoRef = useRef(false);
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [videoSeeking, setVideoSeeking] = useState(false);
   const [appliedDeepLink, setAppliedDeepLink] = useState<string | null>(null);
 
   const { data: snap } = useQuery({
-    queryKey: ["snapshot", activeRunId],
-    queryFn: () => skyApi.runSnapshot(activeRunId!),
-    enabled: !!activeRunId,
+    queryKey: ["snapshot", runId],
+    queryFn: () => skyApi.runSnapshot(runId!),
+    enabled: !!runId,
   });
 
   const { data: frames = [] } = useQuery({
-    queryKey: ["replay-frames", activeRunId],
-    queryFn: () => skyApi.runFrames(activeRunId!, { limit: 500 }),
-    enabled: !!activeRunId,
+    queryKey: ["replay-frames", runId],
+    queryFn: () => skyApi.runFrames(runId!, { limit: 500 }),
+    enabled: !!runId,
   });
 
   const maxIdx = Math.max(0, frames.length - 1);
@@ -67,7 +69,7 @@ function ReplayInner() {
         // ignore if unloaded
       }
     }
-  }, [activeRunId]);
+  }, [runId]);
 
   // Honor ?seq=N citation deep-links once frames are loaded
   useEffect(() => {
@@ -135,7 +137,7 @@ function ReplayInner() {
     (i) => currentFrame && currentFrame.seq >= i.start_seq && (i.end_seq === null || currentFrame.seq <= i.end_seq)
   );
 
-  if (!activeRunId) {
+  if (!runId) {
     return (
       <div className="max-w-[1200px] mx-auto bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
         No mission run recorded yet. Launch a patrol from{" "}
@@ -174,7 +176,9 @@ function ReplayInner() {
             <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
               <div className="px-3 py-1.5 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
                 <span className="text-[#f05a1f]">Recording</span>
-                <span className="text-[#b4b4bc]">Overlay sampled 1 frame/s</span>
+                <span className={videoSeeking ? "text-amber-300" : "text-[#b4b4bc]"}>
+                  {videoSeeking ? `Seeking to ${fmtSeq(currentFrame?.seq ?? 0)}…` : "Overlay sampled 1 frame/s"}
+                </span>
               </div>
               <video
                 ref={videoRef}
@@ -182,8 +186,12 @@ function ReplayInner() {
                 controls
                 muted
                 playsInline
+                onSeeking={() => setVideoSeeking(true)}
                 onTimeUpdate={handleVideoTimeSync}
-                onSeeked={handleVideoTimeSync}
+                onSeeked={() => {
+                  setVideoSeeking(false);
+                  handleVideoTimeSync();
+                }}
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
                 onEnded={() => setPlaying(false)}
