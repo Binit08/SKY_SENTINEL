@@ -26,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SkySentinel AI · Autonomous Drone Security Intelligence",
+  title: "SkySentinel · Drone Security Intelligence",
   description:
     "Evidence-backed temporal intelligence platform for autonomous drone surveillance, powered by YOLO11n+ByteTrack and Gemini 2.5 Flash.",
 };

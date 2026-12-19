@@ -6,16 +6,16 @@ import { skyApi } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 import type { RuleConfig } from "@/lib/types";
 
-const RULE_TOGGLES: { key: keyof RuleConfig; label: string }[] = [
-  { key: "enable_gate_occupancy", label: "Gate Occupancy" },
-  { key: "enable_loitering", label: "Loitering (>threshold)" },
+const RULE_TOGGLES: { key: keyof RuleConfig; label: string; hint?: string }[] = [
+  { key: "enable_gate_occupancy", label: "Gate Occupancy", hint: "Alert when a person stays at a gate past the threshold" },
+  { key: "enable_loitering", label: "Loitering", hint: "Alert on extended presence in the same zone" },
   { key: "enable_restricted_zone", label: "Restricted Zone Entry" },
   { key: "enable_after_hours", label: "After-Hours Activity" },
   { key: "enable_vehicle_intrusion", label: "Vehicle Intrusion" },
   { key: "enable_crowd_formation", label: "Crowd Formation" },
   { key: "enable_low_battery", label: "Low Drone Battery" },
   { key: "enable_signal_loss", label: "Signal / Feed Loss" },
-  { key: "deduplicate_episodes", label: "Episode Deduplication (recommended)" },
+  { key: "deduplicate_episodes", label: "Episode Deduplication (recommended)", hint: "Group repeat detections into one incident" },
 ];
 
 export default function SettingsPage() {
@@ -46,7 +46,7 @@ export default function SettingsPage() {
           <h2 className="text-sm font-semibold">Thresholds &amp; Schedule</h2>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Gate occupancy (s)</span>
+              <span className="text-[#b4b4bc]">Gate occupancy wait (seconds)</span>
               <input
                 type="number"
                 min={2}
@@ -57,7 +57,7 @@ export default function SettingsPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Loitering (s)</span>
+              <span className="text-[#b4b4bc]">Loitering wait (seconds)</span>
               <input
                 type="number"
                 min={5}
@@ -68,7 +68,7 @@ export default function SettingsPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Crowd threshold (&gt;N)</span>
+              <span className="text-[#b4b4bc]">Alert when crowd exceeds (people)</span>
               <input
                 type="number"
                 min={2}
@@ -79,7 +79,7 @@ export default function SettingsPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Low battery (%)</span>
+              <span className="text-[#b4b4bc]">Low battery alert (%)</span>
               <input
                 type="number"
                 min={5}
@@ -124,21 +124,24 @@ export default function SettingsPage() {
         </div>
 
         <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 space-y-3">
-          <h2 className="text-sm font-semibold">Deterministic Rule Switches</h2>
+          <h2 className="text-sm font-semibold">Alert Rules</h2>
           <div className="space-y-2">
-            {RULE_TOGGLES.map(({ key, label }) => {
+            {RULE_TOGGLES.map(({ key, label, hint }) => {
               const checked = Boolean(ruleConfig[key]);
               return (
                 <label
                   key={key}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#121212] border border-[#282828] text-xs cursor-pointer"
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-[#121212] border border-[#282828] text-xs cursor-pointer"
                 >
-                  <span>{label}</span>
+                  <div>
+                    <div className="text-[#f5f5f4]">{label}</div>
+                    {hint && <div className="text-[11px] text-[#b4b4bc]">{hint}</div>}
+                  </div>
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={(e) => setRuleConfig({ [key]: e.target.checked })}
-                    className="accent-[#f05a1f] h-4 w-4"
+                    className="accent-[#f05a1f] h-4 w-4 shrink-0"
                   />
                 </label>
               );

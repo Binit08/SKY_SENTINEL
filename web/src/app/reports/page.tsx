@@ -54,7 +54,7 @@ export default function ReportsPage() {
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#282828] pb-4">
               <div>
                 <div className="mono text-[10px] uppercase tracking-wider text-[#f05a1f]">
-                  SkySentinel AI · Security Operations Report
+                  SkySentinel · Security Operations Report
                 </div>
                 <h2 className="text-xl font-semibold mt-1">{report.mission_title}</h2>
                 <div className="mono text-xs text-[#a1a1aa] mt-1">
@@ -85,7 +85,8 @@ export default function ReportsPage() {
                 <div className="text-[#71717a] mono text-[10px]">INCIDENTS</div>
                 <div className="text-lg font-semibold mono mt-1">{report.incident_count}</div>
                 <div className="text-[11px] text-[#a1a1aa]">
-                  {Object.keys(report.incidents_by_rule).length} rule types
+                  {Object.keys(report.incidents_by_rule).length}{" "}
+                  {Object.keys(report.incidents_by_rule).length === 1 ? "rule type" : "rule types"}
                 </div>
               </div>
               <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">

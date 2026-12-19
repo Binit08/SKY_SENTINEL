@@ -105,10 +105,13 @@ export default function DashboardPage() {
   const indexedCount = snap && snap.cursor >= 0 ? snap.cursor + 1 : 0;
   const totalCount = snap?.total_frames ?? indexedCount;
   const dropdownMismatch = !!snap?.scenario && snap.scenario !== selectedScenario;
+  const isSelectedPrerecorded = selectedScenario === "outdoor-real-v1";
   const frameContextPrefix = snap?.latest_frame
     ? snap.status === "complete"
       ? `End of run (t=${fmtSeq(snap.latest_frame.seq)}): `
-      : `Live frame (t=${fmtSeq(snap.latest_frame.seq)}): `
+      : snap.source_type === "prerecorded"
+      ? `Frame (t=${fmtSeq(snap.latest_frame.seq)}): `
+      : `Simulated frame (t=${fmtSeq(snap.latest_frame.seq)}): `
     : "";
 
   return (
@@ -139,7 +142,11 @@ export default function DashboardPage() {
             {launchMutation.isPending
               ? "Starting…"
               : dropdownMismatch
-              ? "Switch & Launch"
+              ? isSelectedPrerecorded
+                ? "Switch & Analyze"
+                : "Switch & Launch"
+              : isSelectedPrerecorded
+              ? "Analyze Recording"
               : "Launch Patrol"}
           </button>
           {snap?.status === "running" && (
@@ -167,7 +174,8 @@ export default function DashboardPage() {
         <div className="border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
           <span>
             Currently viewing <strong className="mono">{snap?.scenario}</strong>. Click{" "}
-            <strong>Switch &amp; Launch</strong> to start <strong className="mono">{selectedScenario}</strong>.
+            <strong>{isSelectedPrerecorded ? "Switch & Analyze" : "Switch & Launch"}</strong> to start{" "}
+            <strong className="mono">{selectedScenario}</strong>.
           </span>
         </div>
       )}
@@ -275,7 +283,7 @@ export default function DashboardPage() {
               href="/monitoring"
               className="text-xs text-[#f05a1f] hover:underline whitespace-nowrap shrink-0"
             >
-              Live Monitoring →
+              Monitoring →
             </Link>
           </div>
           <div className={`grid gap-3 ${snap?.video_url ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>

@@ -364,7 +364,7 @@ def recommend_for_rule(rule_id: str, zone: str, uncertainty: str = "") -> str:
     recs = {
         "gate_occupancy": f"Review gate footage ({zone}) and verify whether the person is authorized for access.",
         "loitering": f"Monitor {zone} closely; verify continuous presence and confirm identity via ground patrol.",
-        "restricted_zone": f"Verify access clearance for {zone} immediately and dispatch on-site check if unscheduled.",
+        "restricted_zone": f"Check whether entry into {zone} was authorized; send an on-site team if it was unscheduled.",
         "after_hours": f"Confirm scheduled after-hours work order for {zone}; escalate if no authorization exists.",
         "vehicle_intrusion": f"Check dispatch/gate logs for unauthorized vehicle in {zone} and retain evidence clip.",
         "crowd_formation": f"Assess crowd safety at {zone} and alert site security lead to monitor dispersal.",
@@ -419,31 +419,45 @@ def get_mission_summary(
         word = singular if n == 1 else (plural or f"{singular}s")
         return f"{n} {word}"
 
+    def _zone_phrase(zone: str) -> str:
+        return {"yard": "restricted-yard", "gate": "north-gate", "perimeter": "perimeter"}.get(zone, zone.replace("_", "-"))
+
+    def _count_word(n: int) -> str:
+        return {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five"}.get(n, str(n))
+
     if total_frames == 0:
         one_sentence = f"Run {run_id} has not indexed any observations yet (insufficient evidence)."
     elif len(inc_rows) == 0:
         gap_clause = (
-            f"with {_pl(unknown_frames, 'unknown frame')} ({coverage_pct}% coverage)"
+            f"({_pl(unknown_frames, 'unknown frame')} out of {_pl(total_frames, 'sampled second')}; {coverage_pct}% available)"
             if unknown_frames > 0
-            else "with 100% confirmed visibility"
+            else f"(all {_pl(total_frames, 'sampled second')} were available)"
         )
         one_sentence = (
-            f"During the {total_frames}-second {run_row['source_type']} patrol "
-            f"({run_row['scenario'] or 'manual'}), zero security alerts were triggered {gap_clause}."
+            f"No incidents were recorded during this {run_row['source_type']} run "
+            f"({run_row['scenario'] or 'manual'}) {gap_clause}."
         )
     else:
-        rule_list = ", ".join(f"{k.replace('_', ' ')} ({v})" for k, v in by_rule.items())
         peak = inc_rows[0]
         gap_clause = (
-            f" across {coverage_pct}% confirmed visibility ({_pl(unknown_frames, 'unknown gap frame')})"
+            f", and {_pl(total_frames - unknown_frames, 'sampled second')} of {total_frames} were available ({coverage_pct}%)."
             if unknown_frames > 0
-            else " with full visibility"
+            else f", and all {_pl(total_frames, 'sampled second')} were available."
         )
-        one_sentence = (
-            f"Over {_pl(total_frames, 'indexed second')} in {run_row['scenario'] or 'manual'} "
-            f"({run_row['source_type']}), SkySentinel raised {_pl(len(inc_rows), 'deduplicated incident')} "
-            f"— {rule_list} — peaking at risk {peak['risk_score']}/100 ({peak['severity']}){gap_clause}."
-        )
+        scenario_label = run_row["scenario"] or "manual"
+        if len(inc_rows) == 1:
+            one_sentence = (
+                f"In {scenario_label}, one {_zone_phrase(peak['zone'])} incident ({peak['rule_id'].replace('_', ' ')}) "
+                f"was recorded with a peak risk score of {peak['risk_score']}/100 ({peak['severity']}){gap_clause}"
+            )
+        else:
+            rule_summary = ", ".join(
+                f"{v} {k.replace('_', ' ')}" for k, v in by_rule.items()
+            )
+            one_sentence = (
+                f"In {scenario_label}, {_count_word(len(inc_rows)).lower()} incidents were recorded ({rule_summary}) "
+                f"with a peak risk score of {peak['risk_score']}/100 ({peak['severity']}){gap_clause}"
+            )
 
     return {
         "run_id": run_id,

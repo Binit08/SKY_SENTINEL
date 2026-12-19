@@ -152,7 +152,7 @@ function ReplayInner() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold tracking-tight">Replay</h1>
         <span className="mono text-[11px] text-[#a1a1aa]">
-          {hasVideo ? "Video & overlay synced · 1 Hz sampled index" : "1 Hz sampled index"}
+          {hasVideo ? "Video & overlay synced · 1 frame per second" : "1 frame per second"}
         </span>
       </div>
 

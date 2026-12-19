@@ -347,7 +347,7 @@ export default function MonitoringPage() {
                 <div className="overflow-hidden border border-orange-500/35 bg-black flex flex-col">
                   <div className="px-2.5 py-1 bg-[#121212] border-b border-[#282828] flex items-center justify-between text-[11px] mono">
                     <span className="text-[#f05a1f]">REAL VIDEO · {snap.model_version}</span>
-                    <span className="text-[#b4b4bc]">Synced · 1 Hz index</span>
+                    <span className="text-[#b4b4bc]">Synced · 1 frame per second</span>
                   </div>
                   <video
                     ref={videoRef}

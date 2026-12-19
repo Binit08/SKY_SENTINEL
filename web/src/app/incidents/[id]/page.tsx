@@ -169,12 +169,12 @@ function IncidentDetailInner() {
         {/* Lifecycle Controls */}
         <div className="lg:col-span-2 rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Operator Lifecycle Actions</h2>
-            <span className="mono text-[11px] text-[#b4b4bc]">If-Match: &quot;{inc.version}&quot;</span>
+            <h2 className="text-sm font-semibold">Incident Status</h2>
+            <span className="mono text-[11px] text-[#8e8e98]">Revision {inc.version}</span>
           </div>
-          <p className="text-xs text-[#a1a1aa]">
-            Enforces strict transitions (<span className="mono">open → acknowledged → escalated → closed</span>).
-            Dismissal and closure require an operator reason and are recorded in the append-only audit trail.
+          <p className="text-xs text-[#b4b4bc]">
+            Move this incident through review (<span className="mono">open → acknowledged → escalated → closed</span>).
+            A short reason is required when dismissing or closing so the decision history stays clear.
           </p>
           <textarea
             value={reason}
@@ -336,7 +336,7 @@ function IncidentDetailInner() {
       <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-[#f05a1f]" />
-          <h2 className="text-sm font-semibold">Append-Only Audit Trail</h2>
+          <h2 className="text-sm font-semibold">Status History</h2>
         </div>
         {(inc.audit ?? []).length === 0 ? (
           <div className="text-xs text-[#a1a1aa]">No operator transitions recorded yet.</div>

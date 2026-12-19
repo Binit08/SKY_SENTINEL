@@ -82,7 +82,7 @@ export default function SimulationPage() {
           </label>
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Gate (2–300 s)</span>
+              <span className="text-[#b4b4bc]">Gate occupancy (2–300 s)</span>
               <input
                 type="number"
                 min={2}
@@ -93,7 +93,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Crowd (&gt;2–200)</span>
+              <span className="text-[#b4b4bc]">Crowd alert (&gt;2–200 people)</span>
               <input
                 type="number"
                 min={2}
@@ -104,7 +104,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Low Batt (5–50%)</span>
+              <span className="text-[#b4b4bc]">Low battery alert (5–50%)</span>
               <input
                 type="number"
                 min={5}
@@ -115,7 +115,7 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#a1a1aa]">Persist (1–10)</span>
+              <span className="text-[#b4b4bc]">Confirm frames (1–10)</span>
               <input
                 type="number"
                 min={1}
@@ -126,13 +126,16 @@ export default function SimulationPage() {
               />
             </label>
           </div>
-          <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#121212] border border-[#282828] text-xs cursor-pointer">
-            <span>Episode Deduplication</span>
+          <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-[#121212] border border-[#282828] text-xs cursor-pointer">
+            <div>
+              <div className="text-[#f5f5f4]">Episode Deduplication</div>
+              <div className="text-[11px] text-[#b4b4bc]">Group repeat detections into one incident</div>
+            </div>
             <input
               type="checkbox"
               checked={cfg.deduplicate_episodes}
               onChange={(e) => setCfg({ ...cfg, deduplicate_episodes: e.target.checked })}
-              className="accent-[#f05a1f] h-4 w-4"
+              className="accent-[#f05a1f] h-4 w-4 shrink-0"
             />
           </label>
           <button

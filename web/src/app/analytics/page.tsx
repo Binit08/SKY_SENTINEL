@@ -126,19 +126,34 @@ export default function AnalyticsPage() {
             </div>
           )}
 
-          {/* Raw Experiment Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {report.experiments.map((exp) => (
-              <div key={exp.id} className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2">
-                <h3 className="text-xs font-semibold text-[#f05a1f]">{exp.title}</h3>
-                <div className="overflow-x-auto">
-                  <pre className="mono text-[10px] text-[#d4d4d8] bg-[#121212] border border-[#282828] rounded-md p-2.5 overflow-x-auto">
-                    {JSON.stringify(exp.rows, null, 2)}
-                  </pre>
-                </div>
-              </div>
-            ))}
+          {/* Interpretation + Expandable Technical Details */}
+          <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2 text-xs text-[#d4d4d8]">
+            <h2 className="text-sm font-semibold text-[#f5f5f4]">What These Benchmarks Show</h2>
+            <p className="leading-relaxed text-[#b4b4bc]">
+              Measured on recorded scenarios in this repository: grouping repeat detections into single incidents reduces alert noise,
+              temporal confirmation eliminates single-frame false positives, and calling Gemini only on meaningful events cuts AI call volume.
+              Expand any experiment below to inspect the raw measurements.
+            </p>
           </div>
+          <details className="rounded-xl bg-[#161616] border border-[#282828] p-4 group">
+            <summary className="cursor-pointer text-xs font-semibold text-[#f05a1f] select-none list-none flex items-center justify-between">
+              <span>Technical Details (Raw Experiment Results · {report.experiments.length} experiments)</span>
+              <span className="mono text-[11px] text-[#b4b4bc] group-open:hidden">Expand</span>
+              <span className="mono text-[11px] text-[#b4b4bc] hidden group-open:inline">Hide</span>
+            </summary>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+              {report.experiments.map((exp) => (
+                <div key={exp.id} className="rounded-lg bg-[#121212] border border-[#282828] p-3 space-y-2">
+                  <h3 className="text-xs font-semibold text-[#f5f5f4]">{exp.title}</h3>
+                  <div className="overflow-x-auto">
+                    <pre className="mono text-[11px] text-[#d4d4d8] bg-[#0c0c0c] border border-[#282828] rounded-md p-2.5 overflow-x-auto">
+                      {JSON.stringify(exp.rows, null, 2)}
+                    </pre>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
         </div>
       )}
     </div>

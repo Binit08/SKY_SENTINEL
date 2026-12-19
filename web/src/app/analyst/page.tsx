@@ -13,7 +13,7 @@ const STARTER_PROMPTS = [
   "Were there any signal loss or unknown visibility gaps?",
   "What happened with vehicles during this run?",
   "What was the lowest drone battery recorded?",
-  "Who was the person at the gate?",
+  "When was a person seen at the gate?",
 ];
 
 /** Zero-dependency, XSS-safe inline Markdown renderer (bold, code, citations). */
@@ -186,7 +186,7 @@ export default function AnalystPage() {
           <div className="space-y-3">
             {askMutation.isPending && (
               <div className="bg-[#161616] border border-orange-500/30 p-4 text-xs mono text-[#ff8b5e] animate-pulse">
-                Running SQL tools &amp; verifying evidence…
+                Searching records &amp; checking evidence…
               </div>
             )}
             {history.length === 0 && !askMutation.isPending ? (

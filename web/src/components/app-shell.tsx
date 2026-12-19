@@ -123,12 +123,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="w-2 h-2 bg-[#f05a1f] inline-block" />
               SkySentinel
             </Link>
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#a1a1aa]">
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#b4b4bc]">
               <span className={`w-1.5 h-1.5 rounded-full ${dbConnected ? "bg-[#22c55e]" : "bg-[#ef4444]"}`} />
-              {dbConnected ? "Live" : "Offline"}
+              {dbConnected ? "Online" : "Offline"}
             </span>
             {activeMission && (
-              <span className="mono text-[10px] uppercase tracking-[0.12em] text-[#a1a1aa]">
+              <span className="mono text-[11px] uppercase tracking-[0.12em] text-[#b4b4bc]">
                 {isPrerecorded ? "Recorded Footage" : "Simulated"}
               </span>
             )}
