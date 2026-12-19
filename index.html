@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkySentinel · Gate monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1319;color:#ecf2fa;font:15px/1.5 system-ui}
+main{max-width:1060px;margin:auto;padding:4vh 5%}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding-bottom:22px;border-bottom:1px solid #32414e}strong{font-size:20px;letter-spacing:-.7px}
+small,label,output{font:12px/1.6 monospace;letter-spacing:1px;text-transform:uppercase;color:#9db0c1}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1.5px;margin:30px 0 4px}
+p{margin:4px 0 20px;color:#a2b5c7}button,select{background:#1b2a36;color:white;font:inherit;border:1px solid #384c5e;padding:9px 15px;border-radius:7px;cursor:pointer}
+button:hover{border-color:#61e5c0}button:disabled{opacity:.6}#go{background:#69e7c5;color:#06241e;font-weight:650}
+section{background:#111e28;border:1px solid #2b3b48;border-radius:14px;padding:22px;margin:20px 0}
+b,output{color:#69e7c5}#clock{font:30px monospace}#desc{font-size:21px;margin:18px 0 8px}
+#strip{display:flex;gap:3px;margin:24px 0 10px}i{height:32px;flex:1;background:#293b48;border-radius:3px}
+.person{background:#69e7c5}.truck{background:#719ff4}.empty{background:#506470}.unknown{background:repeating-linear-gradient(45deg,#896c48 0 3px,transparent 3px 6px)}
+#alert{margin:18px 0 4px;color:#ffca78}#log div{display:grid;grid-template-columns:62px 1fr 62px;gap:12px;padding:12px 0;border-top:1px solid #31404a}
+#log{margin-top:16px;max-height:270px;overflow:auto}#error{color:#ffae98}
+</style>
+<main>
+<header><strong><b>◈</b> SkySentinel</strong><small>Local simulation &nbsp; / &nbsp; North gate</small></header>
+<h1>Gate occupancy</h1>
+<p>Run a 25-second patrol. Watch the tracker ID change and the feed briefly drop.</p>
+<nav><div><button id="go">Start patrol</button> <button id="reset">New patrol</button></div>
+<label>Alert after <select id="threshold"><option>5</option><option selected>10</option><option>15</option><option>20</option></select> s</label></nav>
+<div role="alert" id="error"></div>
+<section>
+<div class="row"><span id="clock">00:00</span><output id="status">Ready</output></div>
+<div id="desc">Waiting for the first observation</div>
+<small id="meta">Simulated text frames · 1 Hz</small>
+<div id="strip"></div>
+<div class="row"><small>00:00</small><small>Blue · truck &nbsp; Mint · person &nbsp; Stripes · gap</small><small>00:24</small></div>
+<div role="status" id="alert"></div>
+</section>
+<section><div class="row"><strong>Frame index</strong><select aria-label="Filter frames" id="filter"><option value="">All observations</option><option>person</option><option>truck</option><option>empty</option><option>unknown</option></select></div>
+<div id="log"></div></section>
+<p>Duration counts consecutive observed intervals only. Track IDs are temporary. A gate alert does not establish identity or intent.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),time=n=>'00:'+String(n).padStart(2,'0')
+let m=null,running=false,busy=false,timer,revision=0
+function sample(seq){
+ const object=seq<3?'truck':seq===12?'unknown':seq>=4&&seq<=21?'person':'empty'
+ const raw_id=object==='person'?(seq<9?7:24):object==='truck'?3:null
+ return {seq,object,raw_id,zone:'gate',altitude_m:32,description:{truck:'Truck passing through the gate',empty:'Gate clear',person:'Person observed at the gate',unknown:'Feed interrupted · visibility unknown'}[object]}
+}
+async function request(path,body){
+ const res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(!res.ok)throw Error('Request failed ('+res.status+'). Resume or start a new patrol.')
+ return res.json()
+}
+function paint(){
+ const f=m?.frame,alert=m?.incidents[0]
+ $('clock').textContent=time(f?.seq??0)
+ $('status').textContent=f?.seq===24?'Complete':running?'Monitoring':m?'Paused':'Ready'
+ $('go').textContent=running?'Pause':f?.seq===24?'Run again':m?'Resume':'Start patrol'
+ $('threshold').disabled=!!m||busy
+ $('desc').textContent=f?.description??'Waiting for the first observation'
+ $('meta').textContent=f?'Altitude 32 m · Track '+(f.raw_id??'—')+' · Observed '+(m.state.observed_ms??0)/1000+' s':'Simulated text frames · 1 Hz'
+ $('strip').replaceChildren(...Array.from({length:25},(_,n)=>{const i=document.createElement('i');if(n<=m?.cursor)i.className=sample(n).object;return i}))
+ $('alert').textContent=alert?'Gate occupied for '+m.threshold_s+' s at '+time(alert.alert_seq)+' · '+(alert.end_seq===null?'Review gate activity':'Last observed '+time(alert.end_seq)):''
+}
+async function logs(){
+ const rev=++revision
+ if(!m){$('log').replaceChildren();return}
+ const rows=await request('/missions/'+m.id+'/frames?'+new URLSearchParams($('filter').value?{object:$('filter').value}:{}))
+ if(rev!==revision)return
+ $('log').replaceChildren(...rows.reverse().map(f=>{const d=document.createElement('div');for(const text of [time(f.seq),f.description,f.raw_id?'#'+f.raw_id:'—']){const s=document.createElement('span');s.textContent=text;d.append(s)}return d}))
+ if(!rows.length)$('log').textContent='No matching frames yet.'
+}
+function fail(e){running=false;$('error').textContent=e.message;paint()}
+async function step(){
+ if(!running||busy)return
+ busy=true;$('reset').disabled=true;$('threshold').disabled=true
+ try{
+ if(!m)m=await request('/missions',{threshold_s:Number($('threshold').value)})
+ localStorage.setItem('patrol',m.id)
+ m=await request('/missions/'+m.id+'/frames',sample(m.cursor+1))
+ if(m.cursor===24)running=false
+ await logs()
+ }catch(e){fail(e)}
+ finally{busy=false;$('reset').disabled=false;paint();if(running)timer=setTimeout(step,1000)}
+}
+function clearPatrol(){clearTimeout(timer);running=false;m=null;localStorage.removeItem('patrol');$('error').textContent='';paint();logs()}
+$('reset').onclick=clearPatrol
+$('go').onclick=()=>{if(m?.cursor===24)clearPatrol();$('error').textContent='';running=!running;clearTimeout(timer);paint();if(running)step()}
+$('filter').onchange=()=>logs().catch(fail)
+async function init(){
+ paint()
+ const id=localStorage.getItem('patrol')
+ if(!id)return
+ $('go').disabled=$('reset').disabled=true
+ try{m=await request('/missions/'+encodeURIComponent(id));$('threshold').value=m.threshold_s;paint();await logs()}
+ finally{$('go').disabled=$('reset').disabled=false}
+}
+init().catch(fail)
+</script></html>
