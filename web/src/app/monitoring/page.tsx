@@ -1,8 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pause, PenTool, Play, RotateCcw, UploadCloud } from "lucide-react";
-import Link from "next/link";
+import { Pause, PenTool, Play, RotateCcw } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
 import { fmtSeq, skyApi, statusClass } from "@/lib/api";
@@ -26,68 +25,6 @@ export default function MonitoringPage() {
   const [inspectedSeq, setInspectedSeq] = useState<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSyncedCursorRef = useRef<number>(-1);
-  const [uploadFps, setUploadFps] = useState<1 | 3 | 5>(1);
-  const [uploadJobId, setUploadJobId] = useState<string | null>(null);
-  const [uploadErr, setUploadErr] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  const { data: uploadJob } = useQuery({
-    queryKey: ["video-job", uploadJobId],
-    queryFn: async () => {
-      const res = await fetch(`/api/jobs/${encodeURIComponent(uploadJobId!)}`, {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error("Failed to read upload job status");
-      return (await res.json()) as {
-        id: string;
-        original_name: string;
-        status: string;
-        phase: string;
-        processed: number;
-        total: number;
-        detector_status: string;
-        error: string | null;
-        mission_id: string | null;
-        run_id: string | null;
-        video_url: string | null;
-        class_totals?: Record<string, number>;
-      };
-    },
-    enabled: !!uploadJobId,
-    refetchInterval: (q) =>
-      q.state.data && (q.state.data.status === "queued" || q.state.data.status === "running")
-        ? 800
-        : false,
-  });
-
-  // Automatically load completed uploaded mission into the active workspace
-  useEffect(() => {
-    if (uploadJob?.status === "complete" && uploadJob.mission_id && uploadJob.run_id) {
-      setActive(uploadJob.mission_id, uploadJob.run_id);
-      setInspectedSeq(null);
-      qc.invalidateQueries({ queryKey: ["missions"] });
-      qc.invalidateQueries({ queryKey: ["snapshot", uploadJob.run_id] });
-    }
-  }, [uploadJob?.status, uploadJob?.mission_id, uploadJob?.run_id, qc, setActive]);
-
-  const handleVideoUpload = async (file: File) => {
-    setUploadErr(null);
-    try {
-      const res = await fetch(
-        `/api/videos/upload?filename=${encodeURIComponent(file.name)}&fps=${uploadFps}`,
-        { method: "POST", body: file, credentials: "same-origin" }
-      );
-      if (!res.ok) {
-        const d = (await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))) as { detail?: string };
-        throw new Error(d.detail || `Upload failed (${res.status})`);
-      }
-      const data = (await res.json()) as { id: string };
-      setUploadJobId(data.id);
-    } catch (err) {
-      setUploadErr(err instanceof Error ? err.message : "Upload failed");
-    }
-  };
 
   const { data: scenarios } = useQuery({
     queryKey: ["scenarios"],
@@ -200,7 +137,8 @@ export default function MonitoringPage() {
     setDrawingMode(false);
   };
 
-  const totalSlots = snap?.total_frames ?? (selectedScenario === "outdoor-real-v1" ? 54 : selectedScenario === "night-yard-v1" ? 40 : 25);
+  const selectedMeta = scenarios?.find((s) => s.name === selectedScenario);
+  const totalSlots = snap?.total_frames ?? selectedMeta?.duration_s ?? 25;
   const frameMap = new Map(allFrames.map((f) => [f.seq, f]));
   const activeFrame =
     inspectedSeq !== null
@@ -248,12 +186,20 @@ export default function MonitoringPage() {
           <select
             aria-label="Scenario to launch"
             value={selectedScenario}
-            onChange={(e) => setScenario(e.target.value as "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1")}
+            onChange={(e) => setScenario(e.target.value)}
             className="h-9 bg-[#161616] border border-[#282828] px-3 text-xs text-[#f5f5f4] focus:outline-none focus:border-[#f05a1f]"
           >
-            <option value="outdoor-real-v1">outdoor-real-v1 (54s · Real YOLO11n)</option>
-            <option value="night-yard-v1">night-yard-v1 (40s · Simulated)</option>
-            <option value="north-gate-v1">north-gate-v1 (25s · Simulated)</option>
+            {scenarios && scenarios.length > 0 ? (
+              [...scenarios]
+                .sort((a, b) => (a.source_type === b.source_type ? a.name.localeCompare(b.name) : a.source_type === "prerecorded" ? -1 : 1))
+                .map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.name} ({s.duration_s}s · {s.source_type === "prerecorded" ? "Real YOLO11n" : "Simulated"})
+                  </option>
+                ))
+            ) : (
+              <option value={selectedScenario}>{selectedScenario}</option>
+            )}
           </select>
           <button
             type="button"
@@ -428,120 +374,6 @@ export default function MonitoringPage() {
                 })}
               </div>
             </div>
-          </div>
-
-          {/* Operator-Friendly Video Upload Panel */}
-          <div className="bg-[#161616] border border-[#282828] p-3.5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <UploadCloud className="h-5 w-5 text-[#f05a1f] shrink-0" />
-                <div>
-                  <div className="text-sm font-medium">Upload Security Clip</div>
-                  <div className="text-xs text-[#a1a1aa]">
-                    Upload <span className="mono">.mp4, .mov, .webm, or .mkv</span> footage (up to 50 MB) to extract frames for review.
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <select
-                  aria-label="Sampling FPS"
-                  value={uploadFps}
-                  onChange={(e) => setUploadFps(Number(e.target.value) as 1 | 3 | 5)}
-                  className="h-8 bg-[#121212] border border-[#282828] px-2 text-xs mono"
-                >
-                  <option value={1}>1 FPS</option>
-                  <option value={3}>3 FPS</option>
-                  <option value={5}>5 FPS</option>
-                </select>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".mp4,.mov,.webm,.mkv"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleVideoUpload(f);
-                    e.target.value = "";
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="h-8 px-3 bg-[#1f1f1f] border border-orange-500/45 text-[#ffb08f] text-xs font-medium hover:bg-orange-500/15"
-                >
-                  Upload Clip
-                </button>
-              </div>
-            </div>
-            {uploadErr && (
-              <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/35 px-3 py-2">
-                {uploadErr}
-              </div>
-            )}
-            {uploadJob && (
-              <div className="bg-[#121212] border border-[#282828] p-3 text-xs space-y-2">
-                <div className="mono flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {uploadJob.original_name} ·{" "}
-                    <strong className="text-[#f05a1f]">{uploadJob.status.toUpperCase()}</strong> ({uploadJob.phase})
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <span className="text-[#a1a1aa] tabular-nums">
-                      {uploadJob.processed}/{uploadJob.total || "?"}
-                    </span>
-                    {(uploadJob.status === "queued" || uploadJob.status === "running") && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await fetch(`/api/jobs/${encodeURIComponent(uploadJob.id)}/cancel`, {
-                            method: "POST",
-                            credentials: "same-origin",
-                          }).catch(() => undefined);
-                          qc.invalidateQueries({ queryKey: ["video-job", uploadJob.id] });
-                        }}
-                        className="px-2 py-0.5 border border-red-500/40 text-red-300 hover:bg-red-500/15"
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {(uploadJob.status === "queued" || uploadJob.status === "running") && uploadJob.total > 0 && (
-                  <div className="h-1.5 bg-[#1f1f1f] overflow-hidden">
-                    <div
-                      className="h-full bg-[#f05a1f] transition-all"
-                      style={{ width: `${Math.min(100, Math.round((uploadJob.processed / uploadJob.total) * 100))}%` }}
-                    />
-                  </div>
-                )}
-                {uploadJob.error && (
-                  <div className="text-red-300">{uploadJob.error}</div>
-                )}
-                {uploadJob.status === "complete" && uploadJob.run_id && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#282828]">
-                    <span className="mono text-[11px] text-[#a1a1aa]">
-                      {uploadJob.class_totals && Object.keys(uploadJob.class_totals).length > 0
-                        ? `Detected: ${Object.entries(uploadJob.class_totals).map(([k, v]) => `${v} ${k}`).join(", ")}`
-                        : "Processed — no supported objects detected"}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <Link
-                        href="/dashboard"
-                        className="mono text-[10px] uppercase tracking-[0.12em] px-2.5 py-1 bg-[#f05a1f] text-[#111111] font-medium"
-                      >
-                        Open Dashboard →
-                      </Link>
-                      <Link
-                        href="/analyst"
-                        className="mono text-[10px] uppercase tracking-[0.12em] px-2.5 py-1 border border-[#333333] text-[#f5f5f4] hover:border-[#f05a1f]"
-                      >
-                        Ask AI
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
 

@@ -104,8 +104,9 @@ export default function DashboardPage() {
   // Clear human-friendly 1-based frame progress (avoids 0-based "00:24 vs 25 seconds" confusion)
   const indexedCount = snap && snap.cursor >= 0 ? snap.cursor + 1 : 0;
   const totalCount = snap?.total_frames ?? indexedCount;
+  const selectedMeta = scenarios?.find((s) => s.name === selectedScenario);
   const dropdownMismatch = !!snap?.scenario && snap.scenario !== selectedScenario;
-  const isSelectedPrerecorded = selectedScenario === "outdoor-real-v1";
+  const isSelectedPrerecorded = selectedMeta?.source_type === "prerecorded";
   const frameContextPrefix = snap?.latest_frame
     ? snap.status === "complete"
       ? `End of run (t=${fmtSeq(snap.latest_frame.seq)}): `
@@ -125,12 +126,20 @@ export default function DashboardPage() {
           <select
             aria-label="Select scenario to launch"
             value={selectedScenario}
-            onChange={(e) => setScenario(e.target.value as "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1")}
+            onChange={(e) => setScenario(e.target.value)}
             className="h-9 bg-[#161616] border border-[#282828] px-3 text-xs text-[#f5f5f4] focus:outline-none focus:border-[#f05a1f]"
           >
-            <option value="outdoor-real-v1">outdoor-real-v1 (54s · Real YOLO11n+ByteTrack)</option>
-            <option value="night-yard-v1">night-yard-v1 (40s · After-hours Simulated)</option>
-            <option value="north-gate-v1">north-gate-v1 (25s · Day Gate Simulated)</option>
+            {scenarios && scenarios.length > 0 ? (
+              [...scenarios]
+                .sort((a, b) => (a.source_type === b.source_type ? a.name.localeCompare(b.name) : a.source_type === "prerecorded" ? -1 : 1))
+                .map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.name} ({s.duration_s}s · {s.source_type === "prerecorded" ? "Real YOLO11n+ByteTrack" : "Simulated"})
+                  </option>
+                ))
+            ) : (
+              <option value={selectedScenario}>{selectedScenario}</option>
+            )}
           </select>
           <button
             type="button"

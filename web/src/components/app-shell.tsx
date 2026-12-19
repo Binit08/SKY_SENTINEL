@@ -55,11 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!activeMissionId && missions && missions.length > 0) {
       const latest = missions[0];
       setActive(latest.id, latest.active_run_id);
-      if (
-        latest.scenario === "north-gate-v1" ||
-        latest.scenario === "night-yard-v1" ||
-        latest.scenario === "outdoor-real-v1"
-      ) {
+      if (latest.scenario) {
         setScenario(latest.scenario);
       }
     }

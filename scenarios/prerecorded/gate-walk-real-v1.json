@@ -1,0 +1,912 @@
+{
+  "name": "gate-walk-real-v1",
+  "title": "Sequential Entry Walkthrough (Real YOLO11n)",
+  "description": "Prerecorded real one-by-one person walkthrough processed offline with YOLO11n + ByteTrack.",
+  "source_type": "prerecorded",
+  "model_version": "yolo11n+bytetrack",
+  "capture_anchor_utc": "2026-12-19T08:30:00Z",
+  "site_timezone": "Asia/Kolkata",
+  "video_url": "/demo/gate-walk-real-v1.mp4",
+  "input_filename": "one-by-one-person-detection.mp4",
+  "src_fps": 10.0,
+  "target_fps": 1,
+  "width": 768,
+  "height": 432,
+  "class_detection_totals": {
+    "person": 29
+  },
+  "generated_at_utc": "2026-12-19T14:47:00Z",
+  "zones": [
+    {
+      "id": "gate",
+      "name": "North Gate",
+      "kind": "gate",
+      "sensitivity": 22,
+      "polygon": [
+        [
+          0.12,
+          0.25
+        ],
+        [
+          0.48,
+          0.25
+        ],
+        [
+          0.48,
+          0.72
+        ],
+        [
+          0.12,
+          0.72
+        ]
+      ]
+    },
+    {
+      "id": "yard",
+      "name": "Restricted Yard",
+      "kind": "restricted",
+      "sensitivity": 28,
+      "polygon": [
+        [
+          0.52,
+          0.18
+        ],
+        [
+          0.9,
+          0.18
+        ],
+        [
+          0.9,
+          0.78
+        ],
+        [
+          0.52,
+          0.78
+        ]
+      ]
+    },
+    {
+      "id": "perimeter",
+      "name": "Outer Perimeter",
+      "kind": "perimeter",
+      "sensitivity": 14,
+      "polygon": [
+        [
+          0.04,
+          0.06
+        ],
+        [
+          0.96,
+          0.06
+        ],
+        [
+          0.96,
+          0.94
+        ],
+        [
+          0.04,
+          0.94
+        ]
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "seq": 0,
+      "pts_ms_source": 0,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 1,
+      "pts_ms_source": 1000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 2,
+      "pts_ms_source": 2000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 3,
+      "pts_ms_source": 3000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 4,
+      "pts_ms_source": 4000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 5,
+      "pts_ms_source": 5000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 6,
+      "pts_ms_source": 6000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 7,
+      "pts_ms_source": 7000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in gate)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.916,
+          "zone": "gate",
+          "bbox": [
+            0.342,
+            0.1925,
+            0.783,
+            0.986
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 8,
+      "pts_ms_source": 8000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.88,
+          "zone": "perimeter",
+          "bbox": [
+            0.4216,
+            0.0276,
+            0.7535,
+            0.9011
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "pts_ms_source": 9000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.887,
+          "zone": "perimeter",
+          "bbox": [
+            0.4681,
+            0.0252,
+            0.7068,
+            0.9059
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 10,
+      "pts_ms_source": 10000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.885,
+          "zone": "perimeter",
+          "bbox": [
+            0.4871,
+            0.0316,
+            0.6853,
+            0.9054
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 11,
+      "pts_ms_source": 11000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.899,
+          "zone": "perimeter",
+          "bbox": [
+            0.4984,
+            0.0328,
+            0.6838,
+            0.9059
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 12,
+      "pts_ms_source": 12000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.89,
+          "zone": "perimeter",
+          "bbox": [
+            0.4986,
+            0.0358,
+            0.6806,
+            0.9084
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 13,
+      "pts_ms_source": 13000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.902,
+          "zone": "perimeter",
+          "bbox": [
+            0.5002,
+            0.0349,
+            0.6813,
+            0.9089
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 14,
+      "pts_ms_source": 14000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.891,
+          "zone": "perimeter",
+          "bbox": [
+            0.4998,
+            0.0352,
+            0.6795,
+            0.9086
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "pts_ms_source": 15000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.89,
+          "zone": "perimeter",
+          "bbox": [
+            0.4982,
+            0.0356,
+            0.6756,
+            0.9089
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 16,
+      "pts_ms_source": 16000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.889,
+          "zone": "perimeter",
+          "bbox": [
+            0.4999,
+            0.0359,
+            0.6758,
+            0.9088
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 17,
+      "pts_ms_source": 17000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.889,
+          "zone": "perimeter",
+          "bbox": [
+            0.5,
+            0.0359,
+            0.6789,
+            0.9083
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 18,
+      "pts_ms_source": 18000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.924,
+          "zone": "perimeter",
+          "bbox": [
+            0.5023,
+            0.0318,
+            0.6811,
+            0.9046
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 19,
+      "pts_ms_source": 19000,
+      "object": "person",
+      "raw_id": 1,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 1,
+          "confidence": 0.919,
+          "zone": "perimeter",
+          "bbox": [
+            0.6963,
+            0.0908,
+            0.9042,
+            0.911
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 20,
+      "pts_ms_source": 20000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 21,
+      "pts_ms_source": 21000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 22,
+      "pts_ms_source": 22000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 23,
+      "pts_ms_source": 23000,
+      "object": "empty",
+      "raw_id": null,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "No supported objects detected in frame",
+      "people_count": 0,
+      "detections": []
+    },
+    {
+      "seq": 24,
+      "pts_ms_source": 24000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "gate",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in gate)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.926,
+          "zone": "gate",
+          "bbox": [
+            0.3647,
+            0.0583,
+            0.7905,
+            0.9891
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 25,
+      "pts_ms_source": 25000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.927,
+          "zone": "perimeter",
+          "bbox": [
+            0.4674,
+            0.0,
+            0.7587,
+            0.8821
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 26,
+      "pts_ms_source": 26000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.923,
+          "zone": "perimeter",
+          "bbox": [
+            0.4783,
+            0.0045,
+            0.7178,
+            0.8881
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 27,
+      "pts_ms_source": 27000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.921,
+          "zone": "perimeter",
+          "bbox": [
+            0.4905,
+            0.0068,
+            0.7097,
+            0.8883
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 28,
+      "pts_ms_source": 28000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.919,
+          "zone": "perimeter",
+          "bbox": [
+            0.4967,
+            0.0102,
+            0.7084,
+            0.886
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 29,
+      "pts_ms_source": 29000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.919,
+          "zone": "perimeter",
+          "bbox": [
+            0.4974,
+            0.0104,
+            0.7065,
+            0.886
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 30,
+      "pts_ms_source": 30000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.917,
+          "zone": "perimeter",
+          "bbox": [
+            0.4979,
+            0.0099,
+            0.7068,
+            0.8862
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 31,
+      "pts_ms_source": 31000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.918,
+          "zone": "perimeter",
+          "bbox": [
+            0.499,
+            0.0099,
+            0.7074,
+            0.8863
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 32,
+      "pts_ms_source": 32000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.922,
+          "zone": "perimeter",
+          "bbox": [
+            0.4978,
+            0.0107,
+            0.7067,
+            0.8872
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 33,
+      "pts_ms_source": 33000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.921,
+          "zone": "perimeter",
+          "bbox": [
+            0.496,
+            0.0109,
+            0.7048,
+            0.8886
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 34,
+      "pts_ms_source": 34000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.922,
+          "zone": "perimeter",
+          "bbox": [
+            0.4963,
+            0.0123,
+            0.7056,
+            0.8877
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 35,
+      "pts_ms_source": 35000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.92,
+          "zone": "perimeter",
+          "bbox": [
+            0.4971,
+            0.013,
+            0.7065,
+            0.8856
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 36,
+      "pts_ms_source": 36000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.919,
+          "zone": "perimeter",
+          "bbox": [
+            0.4998,
+            0.0135,
+            0.7083,
+            0.8846
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 37,
+      "pts_ms_source": 37000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.919,
+          "zone": "perimeter",
+          "bbox": [
+            0.5014,
+            0.0106,
+            0.7106,
+            0.8845
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 38,
+      "pts_ms_source": 38000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.918,
+          "zone": "perimeter",
+          "bbox": [
+            0.5008,
+            0.0102,
+            0.7094,
+            0.8843
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 39,
+      "pts_ms_source": 39000,
+      "object": "person",
+      "raw_id": 5,
+      "zone": "perimeter",
+      "altitude_m": 12.0,
+      "description": "YOLO11n+ByteTrack detected 1 person (primary in perimeter)",
+      "people_count": 1,
+      "detections": [
+        {
+          "object": "person",
+          "raw_id": 5,
+          "confidence": 0.919,
+          "zone": "perimeter",
+          "bbox": [
+            0.4996,
+            0.0102,
+            0.7088,
+            0.8861
+          ]
+        }
+      ]
+    }
+  ]
+}

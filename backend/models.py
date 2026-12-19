@@ -11,7 +11,7 @@ ZoneKind = Literal["gate", "restricted", "yard", "perimeter"]
 Severity = Literal["low", "medium", "high", "critical"]
 IncidentStatus = Literal["open", "acknowledged", "escalated", "closed"]
 MissionStatus = Literal["manual", "ready", "running", "paused", "interrupted", "complete"]
-ScenarioName = Literal["north-gate-v1", "night-yard-v1", "outdoor-real-v1"]
+ScenarioName = str
 
 
 class Detection(BaseModel):

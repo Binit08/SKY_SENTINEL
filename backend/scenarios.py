@@ -275,9 +275,10 @@ def _load_prerecorded_scenario(slug: ScenarioName) -> None:
         )
     totals = raw.get("class_detection_totals") or {}
     summary_hl = ", ".join(f"{v} {k}" for k, v in totals.items()) or "real video clip"
+    src_fps = raw.get("src_fps", 12)
     SCENARIO_META[slug] = ScenarioMeta(
         name=slug,
-        title=raw.get("title", "Outdoor Traffic & Pedestrian (Real YOLO11n)"),
+        title=raw.get("title", slug),
         description=raw.get("description", "Prerecorded real clip processed offline with YOLO11n + ByteTrack."),
         source_type="prerecorded",
         capture_anchor_utc=raw.get("capture_anchor_utc", "2026-12-19T08:30:00Z"),
@@ -285,9 +286,8 @@ def _load_prerecorded_scenario(slug: ScenarioName) -> None:
         duration_s=len(frames),
         highlights=(
             f"YOLO11n+ByteTrack detections: {summary_hl}",
-            "native 12 FPS tracking -> 1 Hz index",
-            "restricted zone entry at 4–5 s (track #1)",
-            "multi-object car+bicycle+person at 47–49 s",
+            f"Native {src_fps} FPS tracking → 1 frame/s index",
+            f"Source clip: {raw.get('input_filename', slug)}",
         ),
         frames=tuple(frames),
         zones=zones,
@@ -296,7 +296,10 @@ def _load_prerecorded_scenario(slug: ScenarioName) -> None:
     )
 
 
-_load_prerecorded_scenario("outdoor-real-v1")
+_PRE_DIR = Path(__file__).resolve().parent.parent / "scenarios" / "prerecorded"
+if _PRE_DIR.exists():
+    for _pre_path in sorted(_PRE_DIR.glob("*.json")):
+        _load_prerecorded_scenario(_pre_path.stem)
 
 SCENARIOS: dict[str, tuple[Frame, ...]] = {
     name: meta.frames for name, meta in SCENARIO_META.items()

@@ -154,7 +154,7 @@ export interface TelemetrySample {
 }
 
 export interface ScenarioMeta {
-  name: "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1";
+  name: string;
   title: string;
   description: string;
   source_type: SourceType;

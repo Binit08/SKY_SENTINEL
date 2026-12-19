@@ -6,12 +6,12 @@ import { DEFAULT_RULE_CONFIG, type RuleConfig, type ZoneConfig } from "./types";
 interface OpsState {
   activeMissionId: string | null;
   activeRunId: string | null;
-  selectedScenario: "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1";
+  selectedScenario: string;
   ruleConfig: RuleConfig;
   customZones: ZoneConfig[] | null;
   lastSyncedAt: number | null;
   setActive: (missionId: string | null, runId: string | null) => void;
-  setScenario: (scenario: "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1") => void;
+  setScenario: (scenario: string) => void;
   setRuleConfig: (patch: Partial<RuleConfig>) => void;
   resetRuleConfig: () => void;
   setCustomZones: (zones: ZoneConfig[] | null) => void;

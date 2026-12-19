@@ -217,6 +217,8 @@ def _apply_episode_actions(
 
 
 def create_mission(con: sqlite3.Connection, owner_hash: str, req: MissionCreate) -> dict[str, Any]:
+    if req.scenario is not None and req.scenario not in SCENARIO_META:
+        raise HTTPException(422, f"Unknown scenario '{req.scenario}'.")
     mid = str(uuid4())
     run_id = _short_id("R")
     meta = SCENARIO_META.get(req.scenario) if req.scenario else None

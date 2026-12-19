@@ -77,7 +77,7 @@ export const skyApi = {
   scenarios: () => req<ScenarioMeta[]>("/api/scenarios"),
   listMissions: () => req<MissionListItem[]>("/api/missions"),
   createMission: (payload: {
-    scenario: "north-gate-v1" | "night-yard-v1" | "outdoor-real-v1";
+    scenario: string;
     threshold_s: number;
     title?: string;
     rule_config?: RuleConfig;
