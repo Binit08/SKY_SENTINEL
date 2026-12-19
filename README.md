@@ -2,6 +2,10 @@
 
 Built for the **FlytBase Agentic AI Engineer** hiring assignment.
 
+- **Live App (Vercel):** **https://skysentinel-tau.vercel.app**
+- **Backend API (Railway Docker):** **https://api-production-ad53b685.up.railway.app**
+- **GitHub:** **https://github.com/Binit08/SKY_SENTINEL**
+
 SkySentinel turns drone patrol telemetry and recorded site video into **evidence-backed, deduplicated security incidents** with explainable 100-pt priority scores, plain-language operator recommendations, synchronized video replay, and natural-language Q&A powered by **Gemini 2.5 Flash function calling** over 10 validated, read-only SQL tools. All critical alerts, risk scoring, and summaries run **100% deterministically offline** even without an API key.
 
 ---

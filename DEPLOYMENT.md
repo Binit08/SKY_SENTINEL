@@ -1,55 +1,85 @@
 # Deployment Guide — SkySentinel
 
-SkySentinel deploys cleanly as two small, independent services:
-- **Backend API (`Dockerfile`):** Slim Python 3.12 container with `ffmpeg`/`ffprobe`, FastAPI, SQLite, and bundled benchmark/scenario JSONs (zero PyTorch required).
-- **Frontend (`web/`):** Next.js 15 App Router app on Vercel, proxying `/api/*`, `/health/*`, and `/missions/*` to the backend via `BACKEND_ORIGIN` so session cookies stay first-party.
+SkySentinel is deployed as two lightweight services connected via a first-party proxy:
+- **Frontend (Vercel):** **`https://skysentinel-tau.vercel.app`** (`binit08s-projects/skysentinel`, Root Directory: `web`)
+- **Backend API (Railway Docker):** **`https://api-production-ad53b685.up.railway.app`** (project `skysentinel-api`, service `api`, region `ams`)
+- **Source Repository (GitHub):** **`https://github.com/Binit08/SKY_SENTINEL`** (`master` branch)
+
+Vercel rewrites `/api/*`, `/health/*`, and `/missions/*` to `BACKEND_ORIGIN` so `HttpOnly; SameSite=Strict; Secure` session cookies stay first-party and `GEMINI_API_KEY` stays strictly server-side.
 
 ---
 
-## 1. Deploy Backend on Render (Docker)
+## 1. Backend Deployment — Railway (Docker, Live)
 
-1. Push the repository to GitHub (confirm `.env`, `samples/`, `uploads/`, and `*.pt` are **not** committed — `.gitignore` already excludes them).
-2. In **Render → New → Blueprint** (or **Web Service → Docker**), select the repo root using [render.yaml](render.yaml) and [Dockerfile](Dockerfile).
-3. Configure environment variables:
+Deployed straight from the repository root using [Dockerfile](Dockerfile), [railway.toml](railway.toml), and [.dockerignore](.dockerignore) (excludes `.env`, `.venv/`, `web/`, `samples/`, `uploads/`, and `*.sqlite`).
 
-| Variable | Required | Value / Notes |
+### Configured Environment Variables (Railway → `api` → Variables)
+| Variable | Value / Source | Purpose |
 |---|---|---|
-| `SKY_DB` | Yes | `/tmp/sky.sqlite` *(ephemeral on Free/Starter — see §4)* |
-| `SKY_SECURE_COOKIE` | Yes | `1` *(adds `Secure` flag to `HttpOnly; SameSite=Strict` session cookies)* |
-| `GEMINI_MODEL` | Optional | `gemini-2.5-flash` *(defaults to `gemini-2.5-flash-lite` if omitted)* |
-| `GEMINI_API_KEY` | Optional | Your Gemini API key *(if unset, deterministic SQL fallback runs cleanly)* |
-| `SKY_ALLOWED_ORIGINS` | Yes | Your Vercel HTTPS URL (e.g. `https://skysentinel.vercel.app`, comma-separated, never `*`) |
+| `SKY_DB` | `/tmp/sky.sqlite` | SQLite database path *(ephemeral on restarts — see §4)* |
+| `SKY_SECURE_COOKIE` | `1` | Adds `Secure` flag to session cookies for HTTPS |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model used by Investigator & AI Note |
+| `GEMINI_API_KEY` | *(secret — set in Railway dashboard)* | Enables live Gemini 2.5 Flash tool calling (optional; deterministic SQL fallback runs if unset) |
+| `SKY_ALLOWED_ORIGINS` | `https://skysentinel-tau.vercel.app` | Strict CORS allow-list (never `*`) |
 
-4. Wait for Render health check `GET /health/ready` → `200 OK`. Copy your public backend URL (no trailing slash).
+### Container Details
+- **Base image:** `python:3.12-slim` + `ffmpeg`/`ffprobe` (zero PyTorch in slim image).
+- **Runtime user:** Non-root `appuser` with writable `/app/uploads`.
+- **Port binding:** `sh -c "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8100}"`.
+- **Health check:** `GET /health/ready` (`healthcheckTimeout = 60`, `restartPolicyType = ON_FAILURE`).
 
-*Note:* [Dockerfile](Dockerfile) automatically installs `ffmpeg` (`ffprobe`), creates writable `/app/uploads` for non-root `appuser`, and binds Uvicorn to `${PORT:-8100}` as required by Render/Railway.
+### Redeploy via CLI
+```bash
+source "$HOME/.railway/env"
+railway up --service api --detach
+railway status
+```
 
----
-
-## 2. Deploy Frontend on Vercel
-
-1. In **Vercel → Add New Project**, import the same GitHub repository.
-2. Set **Root Directory** to `web`.
-3. Add environment variable:
-   - `BACKEND_ORIGIN` = `https://<your-render-service>.onrender.com` *(no trailing slash)*
-4. Deploy. All 4 annotated demo clips (`web/public/demo/*.mp4`, ~7.5 MB total), the CAD drone illustration, and the brand logo/favicon deploy automatically as static assets.
-
----
-
-## 3. Post-Deploy Smoke Checklist (Incognito Window)
-- [ ] Open `/` — hero, logo, favicon, and KPI strip (`35/35`) render cleanly.
-- [ ] Open `/dashboard` — selector shows all **6** scenarios (4 recorded + 2 simulated).
-- [ ] Click **Analyze Recording** on `worker-zone-real-v1` → video plays, 2 incidents appear, summary updates.
-- [ ] Open `/incidents/[id]` → click **Acknowledge** → status becomes `ACKNOWLEDGED`, survives refresh.
-- [ ] Open `/replay?run=<run_id>&seq=28` → video and schematic align at `00:28`.
-- [ ] Open `/analyst` → ask `"What was detected at 00:20?"` (cites exact sample) and `"Who is the person?"` (`Insufficient evidence`).
-- [ ] Open `/reports` → Print preview renders dark text on white paper with durable HTTPS `?run=&seq=` links.
-- [ ] Open `/analytics` and `/settings` → benchmark charts and system status render cleanly.
+*(Note: Railway CLI printed a deprecation warning for `railway.toml` in favor of `.railway/railway.ts` IaC; `railway.toml` continues working until 2027-01-01.)*
 
 ---
 
-## 4. Known Cloud Deployment Limitations
-- **Ephemeral SQLite on Render Free/Starter:** Restarts or redeploys clear `/tmp/sky.sqlite`. This is fine for the demo because all 6 scenarios are bundled and relaunch fresh in one click. For permanent storage, attach a Render persistent disk or complete the PostgreSQL migration described in [backend/postgres_schema.sql](backend/postgres_schema.sql).
-- **Slim Docker image has no PyTorch/`ultralytics`:** The upload UI is intentionally removed from `/monitoring` so reviewers on the hosted app never hit an index-only stub. The backend `/api/videos/upload` route remains for local CV execution and automated tests (`test_m4.py`).
-- **Vercel rewrite body cap & timeouts:** Vercel rewrites cap request bodies around ~4.5 MB and enforce proxy timeouts on long requests. Keeping pre-computed YOLO11n+ByteTrack clips in `web/public/demo/` avoids both limits.
-- **Render free-tier cold starts:** Free instances sleep after inactivity (~30–60 s wake-up). Open the live link a few minutes before recording or sharing with evaluators.
+## 2. Frontend Deployment — Vercel (Live)
+
+Connected to **`Binit08/SKY_SENTINEL`** (`master` branch auto-deploys on push).
+
+- **Project:** `binit08s-projects/skysentinel`
+- **Root Directory:** `web`
+- **Framework:** Next.js 15 (`14/14` routes compiled, including `/icon.png`)
+- **Production Environment Variable:**
+  - `BACKEND_ORIGIN` = `https://api-production-ad53b685.up.railway.app` *(no trailing slash)*
+- **Static Assets Bundled in CDN:**
+  - `web/public/demo/{outdoor-real-v1,people-flow-real-v1,worker-zone-real-v1,gate-walk-real-v1}.mp4` (~7.5 MB total)
+  - `web/public/images/skysentinel-logo.png` and `web/src/app/icon.png`
+
+### Redeploy via CLI
+```bash
+cd web
+vercel deploy --prod --yes --scope binit08s-projects
+```
+
+---
+
+## 3. Verified Production Checks (2026-12-20)
+- **Routes & Assets (16/16 HTTP `200`):** `/`, `/dashboard`, `/monitoring`, `/incidents`, `/analyst`, `/replay`, `/simulation`, `/analytics`, `/reports`, `/settings`, `/icon.png`, `/images/skysentinel-logo.png`, and all 4 `/demo/*.mp4` videos.
+- **API Proxy (Vercel → Railway):**
+  - `GET /api/health` → `200` (`database: connected`, `engine_version: rules-v2`, `ai_provider: gemini / gemini-2.5-flash / ready`, `video_pipeline: ready`)
+  - `GET /api/scenarios` → `200` (all 6 scenarios live)
+- **Session Cookies & End-to-End Flow:**
+  - Verified `set-cookie: sky_session=...; HttpOnly; Max-Age=86400; Path=/; SameSite=strict; Secure`
+  - Verified mission create/start (`worker-zone-real-v1`), `snapshot` (`200`), `summary` (`200`), `telemetry` (`200`), and live `gemini_agent` tool calling (`search_frames`).
+
+---
+
+## 4. Known Cloud Behavior & Hardening Notes
+- **Railway Free tier idle sleep:** Sleeps after ~5–10 min of inactivity and **auto-wakes** on the next incoming request (typically a few seconds).
+- **Ephemeral `/tmp/sky.sqlite`:** Restarts/redeploys clear previously launched runs. The UI (`77b36f7`) automatically detects stale `activeMissionId`/`activeRunId` values, clears them, and stops `404` polling so recovery is seamless. To persist runs across restarts, attach a free 0.5 GB Railway Volume at `/data` and set `SKY_DB=/data/sky.sqlite`.
+- **No PyTorch in slim cloud container:** All 4 real videos are pre-processed offline with YOLO11n + ByteTrack and bundled in `web/public/demo/`. The user upload UI is removed from `/monitoring` so reviewers never encounter an index-only stub.
+- **Security housekeeping:**
+  - Rotate `GEMINI_API_KEY` in Google AI Studio and update it directly via the Railway dashboard **Variables** UI (avoid passing secrets in CLI flags that echo stdout).
+  - Enable 2FA on Vercel: `https://vercel.com/account/settings/authentication?setup=authenticator`.
+
+---
+
+## 5. Alternative Deployment Option — Render
+[render.yaml](render.yaml) is retained in the repo if you ever want to deploy the exact same [Dockerfile](Dockerfile) to Render (`SKY_DB=/tmp/sky.sqlite`, `SKY_SECURE_COOKIE=1`, `GEMINI_MODEL=gemini-2.5-flash`, `SKY_ALLOWED_ORIGINS`, `GEMINI_API_KEY`).

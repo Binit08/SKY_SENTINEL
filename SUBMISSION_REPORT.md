@@ -1,6 +1,10 @@
 # SkySentinel — FlytBase Agentic AI Engineer Assignment Report
 
-> **Export Tip:** Open this Markdown file in Notion, Google Docs, or VS Code Markdown PDF, add 4–6 live screenshots from the deployed URL, and share as a public Google Drive PDF link alongside your deployed link and voiced walkthrough video.
+- **Live Deployed App:** https://skysentinel-tau.vercel.app
+- **Backend API (Railway Docker):** https://api-production-ad53b685.up.railway.app
+- **GitHub Repository:** https://github.com/Binit08/SKY_SENTINEL
+
+> **Export Tip:** Open this Markdown file in Notion, Google Docs, or VS Code Markdown PDF, add 4–6 live screenshots from `https://skysentinel-tau.vercel.app`, and share as a public Google Drive PDF link alongside your deployed link and voiced walkthrough video.
 
 ---
 
