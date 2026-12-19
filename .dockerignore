@@ -1,0 +1,17 @@
+.env
+.env.*
+.git
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pt
+*.sqlite
+*.sqlite-*
+samples/
+uploads/
+web/
+node_modules/
+.next/
+test_*.py
+*.md
