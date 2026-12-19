@@ -84,12 +84,12 @@ def _owner(request: Request, response: Response | None = None) -> str:
         if response is None:
             raise HTTPException(404, "Unknown mission")
         token = secrets.token_urlsafe(32)
-        # TODO(security): In HTTPS production, rename cookie to __Host-sky_session,
-        # set secure=True, and pair with a double-submit CSRF token for mutations.
+        secure_cookie = os.getenv("SKY_SECURE_COOKIE", "").strip() == "1"
         response.set_cookie(
             SESSION_COOKIE,
             token,
             httponly=True,
+            secure=secure_cookie,
             samesite="strict",
             max_age=60 * 60 * 24,  # 24h explicit session expiry
             path="/",

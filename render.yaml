@@ -9,6 +9,10 @@ services:
     envVars:
       - key: SKY_DB
         value: /tmp/sky.sqlite
+      - key: SKY_SECURE_COOKIE
+        value: "1"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: SKY_ALLOWED_ORIGINS
         sync: false
       - key: GEMINI_API_KEY
