@@ -30,7 +30,7 @@ export default function IncidentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Incident Center</h1>
-          <p className="text-sm text-[#94a3b8] mt-1">
+          <p className="text-sm text-[#a1a1aa] mt-1">
             Evidence-backed security episodes with explainable risk scoring and optimistic-concurrency lifecycle controls.
           </p>
         </div>
@@ -39,7 +39,7 @@ export default function IncidentsPage() {
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-9 rounded-lg bg-[#101923] border border-[#223042] px-3 text-xs"
+            className="h-9 rounded-lg bg-[#161616] border border-[#282828] px-3 text-xs"
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -51,7 +51,7 @@ export default function IncidentsPage() {
             aria-label="Filter by severity"
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
-            className="h-9 rounded-lg bg-[#101923] border border-[#223042] px-3 text-xs"
+            className="h-9 rounded-lg bg-[#161616] border border-[#282828] px-3 text-xs"
           >
             <option value="">All severities</option>
             <option value="critical">Critical</option>
@@ -63,7 +63,7 @@ export default function IncidentsPage() {
             aria-label="Filter by zone"
             value={zone}
             onChange={(e) => setZone(e.target.value)}
-            className="h-9 rounded-lg bg-[#101923] border border-[#223042] px-3 text-xs"
+            className="h-9 rounded-lg bg-[#161616] border border-[#282828] px-3 text-xs"
           >
             <option value="">All zones</option>
             <option value="gate">North Gate</option>
@@ -73,15 +73,15 @@ export default function IncidentsPage() {
       </div>
 
       {!activeRunId ? (
-        <div className="rounded-xl bg-[#101923] border border-dashed border-[#223042] p-12 text-center text-sm text-[#94a3b8]">
+        <div className="rounded-xl bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
           No active run selected. Launch a patrol from{" "}
-          <Link href="/dashboard" className="text-[#22d3ee] hover:underline">
+          <Link href="/dashboard" className="text-[#f05a1f] hover:underline">
             Command Center
           </Link>{" "}
           to generate incidents.
         </div>
       ) : isLoading ? (
-        <div className="rounded-xl bg-[#101923] border border-[#223042] p-12 text-center text-sm text-[#94a3b8]">
+        <div className="rounded-xl bg-[#161616] border border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
           Loading incidents…
         </div>
       ) : isError ? (
@@ -89,8 +89,8 @@ export default function IncidentsPage() {
           {error.message}
         </div>
       ) : incidents.length === 0 ? (
-        <div className="rounded-xl bg-[#101923] border border-dashed border-[#223042] p-12 text-center text-sm text-[#94a3b8]">
-          <AlertTriangle className="h-6 w-6 mx-auto mb-2 text-[#64748b]" />
+        <div className="rounded-xl bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
+          <AlertTriangle className="h-6 w-6 mx-auto mb-2 text-[#71717a]" />
           No incidents match the current filters.
         </div>
       ) : (
@@ -99,7 +99,7 @@ export default function IncidentsPage() {
             <Link
               key={inc.id}
               href={`/incidents/${inc.id}?run=${encodeURIComponent(inc.run_id)}`}
-              className="group block rounded-xl bg-[#101923] border border-[#223042] hover:border-cyan-500/45 p-4 transition-colors"
+              className="group block rounded-xl bg-[#161616] border border-[#282828] hover:border-orange-500/45 p-4 transition-colors"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1.5 min-w-0 flex-1">
@@ -112,8 +112,8 @@ export default function IncidentsPage() {
                       {inc.status} · v{inc.version}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#94a3b8]">
-                    <span className="mono text-[#22d3ee]">{inc.citation}</span>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#a1a1aa]">
+                    <span className="mono text-[#f05a1f]">{inc.citation}</span>
                     <span>Rule: {inc.rule_id}</span>
                     <span>Zone: {inc.zone}</span>
                     <span>
@@ -126,7 +126,7 @@ export default function IncidentsPage() {
                     </div>
                   )}
                 </div>
-                <ChevronRight className="h-5 w-5 text-[#64748b] group-hover:text-[#22d3ee] transition-colors shrink-0" />
+                <ChevronRight className="h-5 w-5 text-[#71717a] group-hover:text-[#f05a1f] transition-colors shrink-0" />
               </div>
             </Link>
           ))}

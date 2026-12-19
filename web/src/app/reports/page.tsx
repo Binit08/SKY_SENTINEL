@@ -17,9 +17,9 @@ export default function ReportsPage() {
 
   if (!activeRunId) {
     return (
-      <div className="max-w-[1100px] mx-auto rounded-xl bg-[#101923] border border-dashed border-[#223042] p-12 text-center text-sm text-[#94a3b8]">
+      <div className="max-w-[1100px] mx-auto rounded-xl bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
         No run selected. Launch a patrol from{" "}
-        <Link href="/dashboard" className="text-[#22d3ee] hover:underline">
+        <Link href="/dashboard" className="text-[#f05a1f] hover:underline">
           Command Center
         </Link>{" "}
         to generate an evidence-backed report.
@@ -32,35 +32,35 @@ export default function ReportsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Mission Report</h1>
-          <p className="text-sm text-[#94a3b8] mt-1">
+          <p className="text-sm text-[#a1a1aa] mt-1">
             Structured SQL-backed summary with verified frame citations, telemetry health, and uncertainty disclosure.
           </p>
         </div>
         <button
           type="button"
           onClick={() => window.print()}
-          className="h-9 px-4 rounded-lg bg-[#22d3ee] text-[#06131a] text-xs font-semibold flex items-center gap-1.5"
+          className="h-9 px-4 rounded-lg bg-[#f05a1f] text-[#111111] text-xs font-semibold flex items-center gap-1.5"
         >
           <Printer className="h-3.5 w-3.5" /> Print / Export PDF
         </button>
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-sm text-[#94a3b8]">Generating mission report…</div>
+        <div className="p-8 text-sm text-[#a1a1aa]">Generating mission report…</div>
       ) : isError || !report ? (
         <div className="rounded-xl bg-red-500/10 border border-red-500/40 p-4 text-sm text-red-300">
           {error?.message ?? "Report unavailable."}
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-xl bg-[#101923] border border-[#223042] p-6 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#223042] pb-4">
+          <div className="rounded-xl bg-[#161616] border border-[#282828] p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#282828] pb-4">
               <div>
-                <div className="mono text-[10px] uppercase tracking-wider text-[#22d3ee]">
+                <div className="mono text-[10px] uppercase tracking-wider text-[#f05a1f]">
                   SkySentinel AI · Security Operations Report
                 </div>
                 <h2 className="text-xl font-semibold mt-1">{report.mission_title}</h2>
-                <div className="mono text-xs text-[#94a3b8] mt-1">
+                <div className="mono text-xs text-[#a1a1aa] mt-1">
                   Run {report.run_id} · Scenario {report.scenario ?? "manual"} · Source: {report.source_type} · Config {report.config_hash}
                 </div>
               </div>
@@ -69,51 +69,51 @@ export default function ReportsPage() {
               </span>
             </div>
 
-            <div className="rounded-lg bg-[#0b121b] border border-cyan-500/30 px-4 py-3">
-              <div className="mono text-[10px] uppercase text-[#22d3ee] mb-1">
+            <div className="rounded-lg bg-[#121212] border border-orange-500/30 px-4 py-3">
+              <div className="mono text-[10px] uppercase text-[#f05a1f] mb-1">
                 One-Sentence Summary
               </div>
-              <p className="text-sm text-[#f1f5f9]">{report.one_sentence_summary}</p>
+              <p className="text-sm text-[#f5f5f4]">{report.one_sentence_summary}</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="rounded-lg bg-[#0b121b] border border-[#223042] p-3">
-                <div className="text-[#64748b] mono text-[10px]">COVERAGE</div>
+              <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
+                <div className="text-[#71717a] mono text-[10px]">COVERAGE</div>
                 <div className="text-lg font-semibold mono mt-1">{report.coverage_pct}%</div>
-                <div className="text-[11px] text-[#94a3b8]">
+                <div className="text-[11px] text-[#a1a1aa]">
                   {report.unknown_frames} unknown / {report.total_frames} total
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0b121b] border border-[#223042] p-3">
-                <div className="text-[#64748b] mono text-[10px]">INCIDENTS</div>
+              <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
+                <div className="text-[#71717a] mono text-[10px]">INCIDENTS</div>
                 <div className="text-lg font-semibold mono mt-1">{report.incident_count}</div>
-                <div className="text-[11px] text-[#94a3b8]">
+                <div className="text-[11px] text-[#a1a1aa]">
                   {Object.keys(report.incidents_by_rule).length} rule types
                 </div>
               </div>
-              <div className="rounded-lg bg-[#0b121b] border border-[#223042] p-3">
-                <div className="text-[#64748b] mono text-[10px]">BATTERY RANGE</div>
+              <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
+                <div className="text-[#71717a] mono text-[10px]">BATTERY RANGE</div>
                 <div className="text-lg font-semibold mono mt-1">
                   {report.telemetry.min_battery_pct != null
                     ? `${report.telemetry.min_battery_pct}–${report.telemetry.max_battery_pct}%`
                     : "—"}
                 </div>
-                <div className="text-[11px] text-[#94a3b8]">{report.telemetry.samples} samples</div>
+                <div className="text-[11px] text-[#a1a1aa]">{report.telemetry.samples} samples</div>
               </div>
-              <div className="rounded-lg bg-[#0b121b] border border-[#223042] p-3">
-                <div className="text-[#64748b] mono text-[10px]">SIGNAL LOSS</div>
+              <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
+                <div className="text-[#71717a] mono text-[10px]">SIGNAL LOSS</div>
                 <div className="text-lg font-semibold mono mt-1">{report.telemetry.signal_lost_samples}</div>
-                <div className="text-[11px] text-[#94a3b8]">dropped sample(s)</div>
+                <div className="text-[11px] text-[#a1a1aa]">dropped sample(s)</div>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#101923] border border-[#223042] p-5 space-y-3">
+          <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 space-y-3">
             <h3 className="text-sm font-semibold">Key Incidents &amp; Citations</h3>
             {report.top_incidents.length === 0 ? (
-              <div className="text-xs text-[#94a3b8]">No incidents triggered in this run.</div>
+              <div className="text-xs text-[#a1a1aa]">No incidents triggered in this run.</div>
             ) : (
-              <div className="divide-y divide-[#223042]">
+              <div className="divide-y divide-[#282828]">
                 {report.top_incidents.map((inc) => (
                   <div key={inc.id} className="py-3 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -122,10 +122,10 @@ export default function ReportsPage() {
                         {inc.severity} · {inc.risk_score}/100
                       </span>
                     </div>
-                    <div className="mono text-[11px] text-[#22d3ee]">{inc.citation}</div>
+                    <div className="mono text-[11px] text-[#f05a1f]">{inc.citation}</div>
                     {inc.recommendation && (
-                      <div className="text-xs text-[#cbd5e1]">
-                        <span className="text-[#2dd4bf] font-medium">Recommendation:</span> {inc.recommendation}
+                      <div className="text-xs text-[#d4d4d8]">
+                        <span className="text-[#e5e5e5] font-medium">Recommendation:</span> {inc.recommendation}
                       </div>
                     )}
                     {inc.uncertainty_notes && (

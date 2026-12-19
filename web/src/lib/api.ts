@@ -158,9 +158,9 @@ export function severityClass(severity: string): string {
     case "high":
       return "bg-amber-500/15 text-amber-300 border-amber-500/40";
     case "medium":
-      return "bg-cyan-500/15 text-cyan-300 border-cyan-500/40";
+      return "bg-orange-500/15 text-[#ff8b5e] border-orange-500/40";
     default:
-      return "bg-slate-500/15 text-slate-300 border-slate-500/40";
+      return "bg-zinc-500/15 text-zinc-300 border-zinc-500/40";
   }
 }
 
@@ -171,14 +171,14 @@ export function statusClass(status: string): string {
       return "bg-emerald-500/15 text-emerald-300 border-emerald-500/40";
     case "acknowledged":
     case "paused":
-      return "bg-cyan-500/15 text-cyan-300 border-cyan-500/40";
+      return "bg-orange-500/15 text-[#ff8b5e] border-orange-500/40";
     case "escalated":
     case "interrupted":
       return "bg-red-500/15 text-red-400 border-red-500/40";
     case "closed":
     case "complete":
-      return "bg-slate-600/20 text-slate-300 border-slate-500/35";
+      return "bg-zinc-700/20 text-zinc-300 border-zinc-500/35";
     default:
-      return "bg-slate-700/25 text-slate-300 border-slate-600/40";
+      return "bg-zinc-700/25 text-zinc-300 border-slate-600/40";
   }
 }

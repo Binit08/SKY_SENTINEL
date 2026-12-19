@@ -40,11 +40,11 @@ export function SiteCanvas({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Background
-    ctx.fillStyle = "#080d14";
+    ctx.fillStyle = "#111111";
     ctx.fillRect(0, 0, w, h);
 
     if (showGrid) {
-      ctx.strokeStyle = "rgba(34, 211, 238, 0.06)";
+      ctx.strokeStyle = "rgba(240, 90, 31, 0.06)";
       ctx.lineWidth = 1;
       for (let x = 0; x < w; x += 32) {
         ctx.beginPath();
@@ -78,8 +78,8 @@ export function SiteCanvas({
         ctx.fillStyle = isActive ? "rgba(239, 68, 68, 0.16)" : "rgba(239, 68, 68, 0.06)";
         ctx.strokeStyle = isActive ? "rgba(239, 68, 68, 0.85)" : "rgba(239, 68, 68, 0.45)";
       } else if (z.kind === "gate") {
-        ctx.fillStyle = isActive ? "rgba(34, 211, 238, 0.14)" : "rgba(34, 211, 238, 0.05)";
-        ctx.strokeStyle = isActive ? "rgba(34, 211, 238, 0.9)" : "rgba(34, 211, 238, 0.45)";
+        ctx.fillStyle = isActive ? "rgba(240, 90, 31, 0.14)" : "rgba(240, 90, 31, 0.05)";
+        ctx.strokeStyle = isActive ? "rgba(240, 90, 31, 0.9)" : "rgba(240, 90, 31, 0.45)";
       } else {
         ctx.fillStyle = "rgba(148, 163, 184, 0.02)";
         ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
@@ -93,7 +93,7 @@ export function SiteCanvas({
       // Label
       const [lx, ly] = z.polygon[0];
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = isRestricted ? "#fca5a5" : "#94a3b8";
+      ctx.fillStyle = isRestricted ? "#fca5a5" : "#a1a1aa";
       ctx.fillText(`${z.name.toUpperCase()} (${z.sensitivity}pt)`, lx * w + 8, ly * h + 16);
     }
 
@@ -119,10 +119,10 @@ export function SiteCanvas({
         const rw = (x2 - x1) * w;
         const rh = (y2 - y1) * h;
         const isVeh = det.object !== "person";
-        ctx.strokeStyle = isVeh ? "#22d3ee" : "#2dd4bf";
+        ctx.strokeStyle = isVeh ? "#f05a1f" : "#e5e5e5";
         ctx.lineWidth = 2;
         ctx.strokeRect(rx, ry, rw, rh);
-        ctx.fillStyle = isVeh ? "rgba(34, 211, 238, 0.12)" : "rgba(45, 212, 191, 0.12)";
+        ctx.fillStyle = isVeh ? "rgba(240, 90, 31, 0.12)" : "rgba(229, 229, 229, 0.12)";
         ctx.fillRect(rx, ry, rw, rh);
         // Bottom-center ground contact dot
         ctx.fillStyle = "#f59e0b";
@@ -131,10 +131,10 @@ export function SiteCanvas({
         ctx.fill();
         // Label tag
         const label = `${det.object}${det.raw_id !== null ? ` #${det.raw_id}` : ""} ${(det.confidence * 100).toFixed(0)}%`;
-        ctx.fillStyle = "#080d14";
+        ctx.fillStyle = "#111111";
         ctx.fillRect(rx, Math.max(0, ry - 16), Math.max(82, label.length * 6.5), 16);
         ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
-        ctx.fillStyle = isVeh ? "#22d3ee" : "#2dd4bf";
+        ctx.fillStyle = isVeh ? "#f05a1f" : "#e5e5e5";
         ctx.fillText(label, rx + 4, Math.max(11, ry - 4));
       }
     } else if (frame && frame.object !== "empty" && frame.object !== "unknown") {
@@ -149,13 +149,13 @@ export function SiteCanvas({
       const isVeh = frame.object !== "person";
       const bw = isVeh ? 74 : 36;
       const bh = isVeh ? 48 : 58;
-      ctx.strokeStyle = isVeh ? "#22d3ee" : "#2dd4bf";
+      ctx.strokeStyle = isVeh ? "#f05a1f" : "#e5e5e5";
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
       ctx.setLineDash([]);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = isVeh ? "#22d3ee" : "#2dd4bf";
+      ctx.fillStyle = isVeh ? "#f05a1f" : "#e5e5e5";
       ctx.fillText(
         `${frame.object}${frame.raw_id !== null ? ` #${frame.raw_id}` : ""} (schematic)`,
         cx - bw / 2,
@@ -165,7 +165,7 @@ export function SiteCanvas({
 
     // Draw draft polygon vertices when drawing a new zone
     if (draftPoints.length > 0) {
-      ctx.strokeStyle = "#22d3ee";
+      ctx.strokeStyle = "#f05a1f";
       ctx.lineWidth = 2;
       ctx.beginPath();
       draftPoints.forEach(([nx, ny], i) => {
@@ -174,7 +174,7 @@ export function SiteCanvas({
       });
       ctx.stroke();
       for (const [nx, ny] of draftPoints) {
-        ctx.fillStyle = "#22d3ee";
+        ctx.fillStyle = "#f05a1f";
         ctx.beginPath();
         ctx.arc(nx * w, ny * h, 4, 0, Math.PI * 2);
         ctx.fill();
@@ -213,7 +213,7 @@ export function SiteCanvas({
   };
 
   return (
-    <div className="relative rounded-lg overflow-hidden border border-[#223042] bg-[#080d14]">
+    <div className="relative rounded-lg overflow-hidden border border-[#282828] bg-[#111111]">
       <canvas
         ref={canvasRef}
         onClick={handleClick}
@@ -221,20 +221,20 @@ export function SiteCanvas({
         className={drawingMode ? "cursor-crosshair block" : "block"}
       />
       {drawingMode && (
-        <div className="absolute top-3 right-3 flex items-center gap-2 bg-[#101923]/95 border border-cyan-500/40 rounded-md px-3 py-1.5 text-xs">
-          <span className="text-cyan-300 mono">Points: {draftPoints.length}</span>
+        <div className="absolute top-3 right-3 flex items-center gap-2 bg-[#161616]/95 border border-orange-500/40 rounded-md px-3 py-1.5 text-xs">
+          <span className="text-[#ff8b5e] mono">Points: {draftPoints.length}</span>
           <button
             type="button"
             disabled={draftPoints.length < 3}
             onClick={commitDraft}
-            className="px-2 py-0.5 rounded bg-cyan-400 text-[#06131a] font-semibold disabled:opacity-40"
+            className="px-2 py-0.5 rounded bg-cyan-400 text-[#111111] font-semibold disabled:opacity-40"
           >
             Save Zone
           </button>
           <button
             type="button"
             onClick={() => setDraftPoints([])}
-            className="px-2 py-0.5 rounded border border-[#223042] text-[#94a3b8] hover:text-white"
+            className="px-2 py-0.5 rounded border border-[#282828] text-[#a1a1aa] hover:text-white"
           >
             Clear
           </button>

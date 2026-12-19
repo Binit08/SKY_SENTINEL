@@ -74,9 +74,9 @@ function ReplayInner() {
 
   if (!activeRunId) {
     return (
-      <div className="max-w-[1200px] mx-auto rounded-xl bg-[#101923] border border-dashed border-[#223042] p-12 text-center text-sm text-[#94a3b8]">
+      <div className="max-w-[1200px] mx-auto rounded-xl bg-[#161616] border border-dashed border-[#282828] p-12 text-center text-sm text-[#a1a1aa]">
         No mission run recorded yet. Launch a patrol from{" "}
-        <Link href="/dashboard" className="text-[#22d3ee] hover:underline">
+        <Link href="/dashboard" className="text-[#f05a1f] hover:underline">
           Command Center
         </Link>{" "}
         to scrub historical evidence.
@@ -88,13 +88,13 @@ function ReplayInner() {
     <div className="space-y-5 max-w-[1300px] mx-auto">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Mission Replay</h1>
-        <p className="text-sm text-[#94a3b8] mt-1">
+        <p className="text-sm text-[#a1a1aa] mt-1">
           Frame-by-frame evidence scrubbing locked to original frozen zone and rule revisions (
           <span className="mono">{snap?.config_hash}</span>).
         </p>
       </div>
 
-      <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-4">
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-4">
         <div className={`grid gap-4 ${snap?.video_url ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
           <SiteCanvas
             frame={currentFrame}
@@ -107,8 +107,8 @@ function ReplayInner() {
             }
           />
           {snap?.video_url && (
-            <div className="rounded-lg overflow-hidden border border-cyan-500/35 bg-black flex flex-col">
-              <div className="px-3 py-1.5 bg-[#0b121b] border-b border-[#223042] text-[10px] mono text-[#22d3ee]">
+            <div className="rounded-lg overflow-hidden border border-orange-500/35 bg-black flex flex-col">
+              <div className="px-3 py-1.5 bg-[#121212] border-b border-[#282828] text-[10px] mono text-[#f05a1f]">
                 ANNOTATED SOURCE VIDEO · {snap.model_version}
               </div>
               <video
@@ -134,7 +134,7 @@ function ReplayInner() {
               setCursor(Number(e.target.value));
             }}
             aria-label="Replay frame scrubber"
-            className="w-full accent-[#22d3ee]"
+            className="w-full accent-[#f05a1f]"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -144,7 +144,7 @@ function ReplayInner() {
                   setPlaying(false);
                   setCursor((c) => Math.max(0, c - 1));
                 }}
-                className="h-9 w-9 rounded-lg bg-[#172330] border border-[#223042] flex items-center justify-center"
+                className="h-9 w-9 rounded-lg bg-[#1f1f1f] border border-[#282828] flex items-center justify-center"
                 aria-label="Previous frame"
               >
                 <SkipBack className="h-4 w-4" />
@@ -153,7 +153,7 @@ function ReplayInner() {
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
                 disabled={frames.length === 0}
-                className="h-9 px-4 rounded-lg bg-[#22d3ee] text-[#06131a] text-xs font-semibold flex items-center gap-1.5"
+                className="h-9 px-4 rounded-lg bg-[#f05a1f] text-[#111111] text-xs font-semibold flex items-center gap-1.5"
               >
                 {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 {playing ? "Pause" : "Play"}
@@ -164,53 +164,53 @@ function ReplayInner() {
                   setPlaying(false);
                   setCursor((c) => Math.min(maxIdx, c + 1));
                 }}
-                className="h-9 w-9 rounded-lg bg-[#172330] border border-[#223042] flex items-center justify-center"
+                className="h-9 w-9 rounded-lg bg-[#1f1f1f] border border-[#282828] flex items-center justify-center"
                 aria-label="Next frame"
               >
                 <SkipForward className="h-4 w-4" />
               </button>
             </div>
-            <div className="mono text-xs text-[#94a3b8]">
-              Frame <span className="text-[#f1f5f9]">{currentFrame?.seq ?? 0}</span> /{" "}
+            <div className="mono text-xs text-[#a1a1aa]">
+              Frame <span className="text-[#f5f5f4]">{currentFrame?.seq ?? 0}</span> /{" "}
               {frames.length > 0 ? frames[maxIdx].seq : 0} ·{" "}
-              <span className="text-[#22d3ee]">{fmtSeq(currentFrame?.seq ?? 0)}</span>
+              <span className="text-[#f05a1f]">{fmtSeq(currentFrame?.seq ?? 0)}</span>
             </div>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-2">
+        <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2">
           <h2 className="text-sm font-semibold">Frame Metadata</h2>
           {currentFrame ? (
             <div className="text-xs space-y-1.5">
-              <div className="text-[#f1f5f9]">{currentFrame.description}</div>
-              <div className="mono text-[#94a3b8]">
+              <div className="text-[#f5f5f4]">{currentFrame.description}</div>
+              <div className="mono text-[#a1a1aa]">
                 object={currentFrame.object} · zone={currentFrame.zone} · track=
                 {currentFrame.raw_id !== null ? `#${currentFrame.raw_id}` : "—"} · alt=
                 {currentFrame.altitude_m}m
               </div>
               {currentFrame.detections && currentFrame.detections.length > 0 && (
-                <div className="mono text-[11px] text-[#2dd4bf]">
+                <div className="mono text-[11px] text-[#e5e5e5]">
                   detections: {currentFrame.detections.map((d) => `${d.object}${d.raw_id !== null ? `#${d.raw_id}` : ""}@${d.zone}`).join(", ")}
                 </div>
               )}
               {currentFrame.battery_pct != null && (
-                <div className="mono text-[#94a3b8]">
+                <div className="mono text-[#a1a1aa]">
                   battery={currentFrame.battery_pct.toFixed(1)}% · link=
                   {currentFrame.signal_ok === false ? "LOST" : "OK"}
                 </div>
               )}
             </div>
           ) : (
-            <div className="text-xs text-[#94a3b8]">No frames stored yet.</div>
+            <div className="text-xs text-[#a1a1aa]">No frames stored yet.</div>
           )}
         </div>
 
-        <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-2">
+        <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-2">
           <h2 className="text-sm font-semibold">Jump to Incident Marker</h2>
           {(snap?.incidents ?? []).length === 0 ? (
-            <div className="text-xs text-[#94a3b8]">No incidents in this run.</div>
+            <div className="text-xs text-[#a1a1aa]">No incidents in this run.</div>
           ) : (
             <div className="flex flex-wrap gap-2">
               {(snap?.incidents ?? []).map((inc) => {
@@ -228,7 +228,7 @@ function ReplayInner() {
                     }}
                     className={`mono text-[11px] px-2.5 py-1.5 rounded-lg border transition-colors ${
                       active
-                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                        ? "border-[#f05a1f] bg-orange-500/20 text-[#ffb08f]"
                         : `${severityClass(inc.severity)}`
                     }`}
                   >
@@ -246,7 +246,7 @@ function ReplayInner() {
 
 export default function ReplayPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-[#94a3b8]">Loading replay…</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-[#a1a1aa]">Loading replay…</div>}>
       <ReplayInner />
     </Suspense>
   );

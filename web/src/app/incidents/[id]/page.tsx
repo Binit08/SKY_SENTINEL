@@ -51,9 +51,9 @@ function IncidentDetailInner() {
 
   if (!runId) {
     return (
-      <div className="rounded-xl bg-[#101923] border border-[#223042] p-8 text-sm text-[#94a3b8]">
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-8 text-sm text-[#a1a1aa]">
         Missing run context. Open an incident from{" "}
-        <Link href="/incidents" className="text-[#22d3ee] hover:underline">
+        <Link href="/incidents" className="text-[#f05a1f] hover:underline">
           Incident Center
         </Link>
         .
@@ -61,7 +61,7 @@ function IncidentDetailInner() {
     );
   }
   if (isLoading) {
-    return <div className="p-8 text-sm text-[#94a3b8]">Loading incident intelligence…</div>;
+    return <div className="p-8 text-sm text-[#a1a1aa]">Loading incident intelligence…</div>;
   }
   if (isError || !inc) {
     return (
@@ -81,12 +81,12 @@ function IncidentDetailInner() {
 
   return (
     <div className="space-y-5 max-w-[1300px] mx-auto">
-      <Link href="/incidents" className="inline-flex items-center gap-1.5 text-xs text-[#94a3b8] hover:text-[#22d3ee]">
+      <Link href="/incidents" className="inline-flex items-center gap-1.5 text-xs text-[#a1a1aa] hover:text-[#f05a1f]">
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Incident Center
       </Link>
 
       {/* Header */}
-      <div className="rounded-xl bg-[#101923] border border-[#223042] p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-5 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`mono text-[10px] uppercase px-2 py-0.5 rounded border ${severityClass(inc.severity)}`}>
@@ -95,27 +95,27 @@ function IncidentDetailInner() {
             <span className={`mono text-[10px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
               {inc.status} · v{inc.version}
             </span>
-            <span className="mono text-[10px] px-2 py-0.5 rounded border border-[#223042] text-[#94a3b8]">
+            <span className="mono text-[10px] px-2 py-0.5 rounded border border-[#282828] text-[#a1a1aa]">
               {inc.rule_id}
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{inc.title}</h1>
-          <div className="mono text-xs text-[#22d3ee]">{inc.citation}</div>
-          <div className="text-xs text-[#94a3b8]">
-            Zone: <span className="text-[#f1f5f9]">{inc.zone}</span> · Observed:{" "}
-            <span className="text-[#f1f5f9]">{(inc.observed_ms / 1000).toFixed(0)} s</span> · Window:{" "}
-            <span className="mono text-[#f1f5f9]">
+          <div className="mono text-xs text-[#f05a1f]">{inc.citation}</div>
+          <div className="text-xs text-[#a1a1aa]">
+            Zone: <span className="text-[#f5f5f4]">{inc.zone}</span> · Observed:{" "}
+            <span className="text-[#f5f5f4]">{(inc.observed_ms / 1000).toFixed(0)} s</span> · Window:{" "}
+            <span className="mono text-[#f5f5f4]">
               {fmtSeq(inc.start_seq)} → {inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
             </span>
           </div>
           {inc.recommendation && (
-            <div className="mt-2 rounded-lg bg-[#0b121b] border border-cyan-500/30 px-3 py-2 text-xs text-cyan-100">
-              <span className="mono text-[10px] uppercase text-[#22d3ee] mr-2">Recommended Action:</span>
+            <div className="mt-2 rounded-lg bg-[#121212] border border-orange-500/30 px-3 py-2 text-xs text-[#ffd4c2]">
+              <span className="mono text-[10px] uppercase text-[#f05a1f] mr-2">Recommended Action:</span>
               {inc.recommendation}
             </div>
           )}
         </div>
-        <div className="text-right mono text-xs text-[#94a3b8]">
+        <div className="text-right mono text-xs text-[#a1a1aa]">
           <div>ID: {inc.id}</div>
           <div className="mt-1">RUN: {inc.run_id}</div>
         </div>
@@ -136,10 +136,10 @@ function IncidentDetailInner() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Risk Score Breakdown */}
-        <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-3">
+        <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Risk Score Breakdown</h2>
-            <span className="mono text-sm font-semibold text-[#f1f5f9]">
+            <span className="mono text-sm font-semibold text-[#f5f5f4]">
               {inc.risk_breakdown.total} / 100
             </span>
           </div>
@@ -149,14 +149,14 @@ function IncidentDetailInner() {
               return (
                 <div key={row.label} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="text-[#94a3b8]">{row.label}</span>
-                    <span className="mono text-[#f1f5f9]">
+                    <span className="text-[#a1a1aa]">{row.label}</span>
+                    <span className="mono text-[#f5f5f4]">
                       {row.val}/{row.max}
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#1a2736] overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#242424] overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#2dd4bf] to-[#22d3ee]"
+                      className="h-full bg-gradient-to-r from-[#e5e5e5] to-[#f05a1f]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -167,12 +167,12 @@ function IncidentDetailInner() {
         </div>
 
         {/* Lifecycle Controls */}
-        <div className="lg:col-span-2 rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-3">
+        <div className="lg:col-span-2 rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Operator Lifecycle Actions</h2>
-            <span className="mono text-[10px] text-[#94a3b8]">If-Match: &quot;{inc.version}&quot;</span>
+            <span className="mono text-[10px] text-[#a1a1aa]">If-Match: &quot;{inc.version}&quot;</span>
           </div>
-          <p className="text-xs text-[#94a3b8]">
+          <p className="text-xs text-[#a1a1aa]">
             Enforces strict transitions (<span className="mono">open → acknowledged → escalated → closed</span>).
             Dismissal and closure require an operator reason and are recorded in the append-only audit trail.
           </p>
@@ -181,7 +181,7 @@ function IncidentDetailInner() {
             onChange={(e) => setReason(e.target.value)}
             placeholder="Operator note / reason (required for dismiss & close)…"
             rows={2}
-            className="w-full rounded-lg bg-[#0b121b] border border-[#223042] px-3 py-2 text-xs text-[#f1f5f9] focus:outline-none focus:border-cyan-400"
+            className="w-full rounded-lg bg-[#121212] border border-[#282828] px-3 py-2 text-xs text-[#f5f5f4] focus:outline-none focus:border-[#f05a1f]"
           />
           {actionMutation.isError && (
             <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/35 rounded-md px-3 py-2">
@@ -194,7 +194,7 @@ function IncidentDetailInner() {
                 type="button"
                 disabled={actionMutation.isPending}
                 onClick={() => actionMutation.mutate("acknowledge")}
-                className="h-9 px-4 rounded-lg bg-[#22d3ee] text-[#06131a] text-xs font-semibold"
+                className="h-9 px-4 rounded-lg bg-[#f05a1f] text-[#111111] text-xs font-semibold"
               >
                 Acknowledge
               </button>
@@ -213,7 +213,7 @@ function IncidentDetailInner() {
                   type="button"
                   disabled={actionMutation.isPending}
                   onClick={() => actionMutation.mutate("dismiss")}
-                  className="h-9 px-4 rounded-lg bg-[#172330] border border-[#223042] text-xs"
+                  className="h-9 px-4 rounded-lg bg-[#1f1f1f] border border-[#282828] text-xs"
                 >
                   Dismiss (with reason)
                 </button>
@@ -238,7 +238,7 @@ function IncidentDetailInner() {
               type="button"
               disabled={annotateMutation.isPending}
               onClick={() => annotateMutation.mutate()}
-              className="h-9 px-3.5 rounded-lg bg-[#172330] border border-cyan-500/40 text-cyan-200 text-xs font-medium flex items-center gap-1.5 hover:bg-cyan-500/15 disabled:opacity-50"
+              className="h-9 px-3.5 rounded-lg bg-[#1f1f1f] border border-orange-500/40 text-[#ffb08f] text-xs font-medium flex items-center gap-1.5 hover:bg-orange-500/15 disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {annotateMutation.isPending ? "Annotating…" : "Run AI Annotation"}
@@ -250,16 +250,16 @@ function IncidentDetailInner() {
             </div>
           )}
           {annotateMutation.data && (
-            <div className="rounded-lg bg-[#0b121b] border border-cyan-500/30 p-3 text-xs space-y-1">
+            <div className="rounded-lg bg-[#121212] border border-orange-500/30 p-3 text-xs space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2 mono text-[10px]">
-                <span className="text-[#22d3ee] uppercase">
+                <span className="text-[#f05a1f] uppercase">
                   AI Annotation · {annotateMutation.data.mode}
                 </span>
-                <span className="text-[#94a3b8]">
+                <span className="text-[#a1a1aa]">
                   status={annotateMutation.data.status} · finding={annotateMutation.data.finding} · rec={annotateMutation.data.recommendation}
                 </span>
               </div>
-              <div className="mono text-[10px] text-[#94a3b8]">
+              <div className="mono text-[10px] text-[#a1a1aa]">
                 evidence_ids: [{annotateMutation.data.evidence_ids.join(", ") || "none"}] · cost: $
                 {annotateMutation.data.cost_usd.toFixed(6)}
               </div>
@@ -269,7 +269,7 @@ function IncidentDetailInner() {
       </div>
 
       {/* Before/During/After Evidence Bundle */}
-      <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-3">
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">Before / During / After Frame Evidence</h2>
           <div className="flex flex-wrap gap-1.5">
@@ -280,8 +280,8 @@ function IncidentDetailInner() {
                 onClick={() => setSelectedEventId(ev.id)}
                 className={`mono text-[10px] px-2.5 py-1 rounded border ${
                   activeEvId === ev.id
-                    ? "border-cyan-400 bg-cyan-500/15 text-cyan-200"
-                    : "border-[#223042] text-[#94a3b8]"
+                    ? "border-[#f05a1f] bg-orange-500/15 text-[#ffb08f]"
+                    : "border-[#282828] text-[#a1a1aa]"
                 }`}
               >
                 {ev.kind} ({ev.start_seq}–{ev.end_seq})
@@ -293,7 +293,7 @@ function IncidentDetailInner() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-[10px] mono uppercase text-[#64748b] border-b border-[#223042]">
+                <tr className="text-left text-[10px] mono uppercase text-[#71717a] border-b border-[#282828]">
                   <th className="py-2 pr-3">Time</th>
                   <th className="py-2 pr-3">Object</th>
                   <th className="py-2 pr-3">Track</th>
@@ -302,24 +302,24 @@ function IncidentDetailInner() {
                   <th className="py-2">Window</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#223042]">
+              <tbody className="divide-y divide-[#282828]">
                 {bundle.frames.map((f) => (
                   <tr
                     key={f.seq}
-                    className={f.in_event ? "bg-cyan-500/5" : ""}
+                    className={f.in_event ? "bg-orange-500/5" : ""}
                   >
-                    <td className="py-2 pr-3 mono text-[#22d3ee]">{fmtSeq(f.seq)}</td>
+                    <td className="py-2 pr-3 mono text-[#f05a1f]">{fmtSeq(f.seq)}</td>
                     <td className="py-2 pr-3 mono">{f.object}</td>
-                    <td className="py-2 pr-3 mono text-[#94a3b8]">
+                    <td className="py-2 pr-3 mono text-[#a1a1aa]">
                       {f.raw_id !== null ? `#${f.raw_id}` : "—"}
                     </td>
-                    <td className="py-2 pr-3 mono text-[#94a3b8]">{f.zone}</td>
-                    <td className="py-2 pr-3 text-[#cbd5e1]">{f.description}</td>
+                    <td className="py-2 pr-3 mono text-[#a1a1aa]">{f.zone}</td>
+                    <td className="py-2 pr-3 text-[#d4d4d8]">{f.description}</td>
                     <td className="py-2 mono text-[10px]">
                       {f.in_event ? (
-                        <span className="text-cyan-300">IN EVENT</span>
+                        <span className="text-[#ff8b5e]">IN EVENT</span>
                       ) : (
-                        <span className="text-[#64748b]">context</span>
+                        <span className="text-[#71717a]">context</span>
                       )}
                     </td>
                   </tr>
@@ -328,30 +328,30 @@ function IncidentDetailInner() {
             </table>
           </div>
         ) : (
-          <div className="text-xs text-[#94a3b8] py-4">No frame evidence attached.</div>
+          <div className="text-xs text-[#a1a1aa] py-4">No frame evidence attached.</div>
         )}
       </div>
 
       {/* Audit History */}
-      <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-3">
+      <div className="rounded-xl bg-[#161616] border border-[#282828] p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <History className="h-4 w-4 text-[#22d3ee]" />
+          <History className="h-4 w-4 text-[#f05a1f]" />
           <h2 className="text-sm font-semibold">Append-Only Audit Trail</h2>
         </div>
         {(inc.audit ?? []).length === 0 ? (
-          <div className="text-xs text-[#94a3b8]">No operator transitions recorded yet.</div>
+          <div className="text-xs text-[#a1a1aa]">No operator transitions recorded yet.</div>
         ) : (
-          <div className="divide-y divide-[#223042] text-xs">
+          <div className="divide-y divide-[#282828] text-xs">
             {(inc.audit ?? []).map((a) => (
               <div key={a.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="mono text-[#22d3ee]">{a.action.toUpperCase()}</span>{" "}
-                  <span className="text-[#94a3b8]">
+                  <span className="mono text-[#f05a1f]">{a.action.toUpperCase()}</span>{" "}
+                  <span className="text-[#a1a1aa]">
                     {a.from_status} (v{a.from_version}) → {a.to_status} (v{a.to_version})
                   </span>
-                  {a.reason && <div className="text-[#cbd5e1] mt-0.5">&ldquo;{a.reason}&rdquo;</div>}
+                  {a.reason && <div className="text-[#d4d4d8] mt-0.5">&ldquo;{a.reason}&rdquo;</div>}
                 </div>
-                <div className="mono text-[10px] text-[#64748b]">
+                <div className="mono text-[10px] text-[#71717a]">
                   {a.actor} · {a.created_at_utc}
                 </div>
               </div>
@@ -365,7 +365,7 @@ function IncidentDetailInner() {
 
 export default function IncidentDetailPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-[#94a3b8]">Loading…</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-[#a1a1aa]">Loading…</div>}>
       <IncidentDetailInner />
     </Suspense>
   );

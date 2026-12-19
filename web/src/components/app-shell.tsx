@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
   AlertTriangle,
   BarChart3,
   Bot,
@@ -56,6 +55,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [activeMissionId, missions, setActive]);
 
+  // Render full-bleed editorial landing hero without the ops sidebar
+  if (pathname === "/") {
+    return <>{children}</>;
+  }
+
   const dbConnected = !healthErr && health?.database === "connected";
   const activeMission = missions?.find((m) => m.active_run_id === activeRunId) ?? missions?.[0];
   const isPrerecorded = activeMission?.source_type === "prerecorded";
@@ -66,109 +70,116 @@ export function AppShell({ children }: { children: ReactNode }) {
     : "LOCAL RULES";
 
   return (
-    <div className="min-h-screen flex bg-[#080d14] text-[#f1f5f9]">
-      {/* Fixed Left Ops Rail */}
-      <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-[#223042] bg-[#0b121b]">
-        <div className="flex items-center gap-2.5 px-5 h-16 border-b border-[#223042]">
-          <div className="h-7 w-7 rounded-md bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center">
-            <Activity className="h-4 w-4 text-[#22d3ee]" />
-          </div>
+    <div className="min-h-screen flex bg-[#111111] text-[#f5f5f4]">
+      {/* Fixed Left Ops Rail (Matte Charcoal + 1px Hairline + Signal Orange) */}
+      <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-[#262626] bg-[#141414]">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 px-5 h-16 border-b border-[#262626] hover:bg-[#1a1a1a] transition-colors"
+        >
+          <span className="inline-block w-2.5 h-2.5 bg-[#f05a1f] shrink-0" />
           <div>
             <div className="text-sm font-semibold tracking-tight leading-none">
-              SkySentinel <span className="text-[#22d3ee]">AI</span>
+              SkySentinel <span className="text-[#a1a1aa] font-normal">AI</span>
             </div>
-            <div className="mono text-[10px] text-[#94a3b8] mt-1 tracking-wider uppercase">
+            <div className="mono text-[10px] text-[#a1a1aa] mt-1 tracking-[0.14em] uppercase">
               Ops Platform v2
             </div>
           </div>
-        </div>
+        </Link>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-0.5">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors border ${
+                className={`relative flex items-center gap-3 px-3 py-2.5 text-[13px] transition-colors border ${
                   active
-                    ? "bg-[#172330] text-[#f1f5f9] border-cyan-500/35"
-                    : "text-[#94a3b8] border-transparent hover:bg-[#101923] hover:text-[#f1f5f9]"
+                    ? "bg-[#1f1f1f] text-[#f5f5f4] border-[#333333]"
+                    : "text-[#a1a1aa] border-transparent hover:bg-[#1a1a1a] hover:text-[#f5f5f4]"
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? "text-[#22d3ee]" : "text-[#64748b]"}`} />
+                {active && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#f05a1f]" />
+                )}
+                <Icon className={`h-4 w-4 ${active ? "text-[#f05a1f]" : "text-[#71717a]"}`} />
                 <span>{label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#223042] space-y-2 text-[11px] mono">
-          <div className="flex items-center justify-between px-2.5 py-2 rounded-md bg-[#101923] border border-[#223042]">
-            <span className="text-[#94a3b8]">API / DB</span>
-            <span className={`flex items-center gap-1.5 ${dbConnected ? "text-[#10b981]" : "text-[#ef4444]"}`}>
+        <div className="p-3 border-t border-[#262626] space-y-2 text-[10px] mono tracking-[0.12em] uppercase">
+          <div className="flex items-center justify-between px-2.5 py-2 bg-[#1a1a1a] border border-[#262626]">
+            <span className="text-[#a1a1aa]">API / DB</span>
+            <span className={`flex items-center gap-1.5 ${dbConnected ? "text-[#22c55e]" : "text-[#ef4444]"}`}>
               {dbConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
               {dbConnected ? "ONLINE" : "STALE"}
             </span>
           </div>
-          <div className="flex items-center justify-between px-2.5 py-2 rounded-md bg-[#101923] border border-[#223042]">
-            <span className="text-[#94a3b8]">AI ENGINE</span>
+          <div className="flex items-center justify-between px-2.5 py-2 bg-[#1a1a1a] border border-[#262626]">
+            <span className="text-[#a1a1aa]">AI ENGINE</span>
             <span
               className={
                 health?.ai_provider?.configured && health.ai_provider.circuit_breaker !== "open"
-                  ? "text-[#22d3ee]"
-                  : "text-[#f59e0b]"
+                  ? "text-[#f05a1f]"
+                  : "text-[#a1a1aa]"
               }
             >
               {aiStatusLabel}
             </span>
           </div>
           {activeRunId && (
-            <div className="px-2.5 py-1.5 text-[10px] text-[#64748b] truncate">
-              RUN: <span className="text-[#94a3b8]">{activeRunId}</span>
+            <div className="px-2.5 py-1 text-[10px] text-[#71717a] truncate normal-case tracking-normal">
+              RUN: <span className="text-[#a1a1aa]">{activeRunId}</span>
             </div>
           )}
         </div>
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 dot-mesh-subtle">
         {/* Top Mobile/Context Header */}
-        <header className="h-14 shrink-0 border-b border-[#223042] bg-[#0b121b]/80 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
+        <header className="h-14 shrink-0 border-b border-[#262626] bg-[#111111]/85 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-x-auto">
-            <span className="md:hidden text-sm font-semibold text-[#22d3ee]">SkySentinel</span>
+            <Link href="/" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
+              <span className="w-2 h-2 bg-[#f05a1f] inline-block" />
+              SkySentinel
+            </Link>
             <span
-              className={`mono text-[10px] uppercase tracking-wider px-2 py-1 rounded border whitespace-nowrap ${
+              className={`mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 border whitespace-nowrap ${
                 isPrerecorded
-                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-200"
-                  : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                  ? "border-[#f05a1f]/50 bg-[#f05a1f]/10 text-[#ff8b5e]"
+                  : "border-[#333333] bg-[#1a1a1a] text-[#a1a1aa]"
               }`}
             >
               {isPrerecorded
                 ? "Prerecorded · YOLO11n+ByteTrack"
                 : "Simulated · 1 Hz Server Clock"}
             </span>
-            <span className="hidden sm:inline mono text-[10px] uppercase tracking-wider px-2 py-1 rounded border border-[#223042] bg-[#101923] text-[#94a3b8]">
+            <span className="hidden sm:inline mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 border border-[#262626] bg-[#161616] text-[#a1a1aa]">
               Engine: {health?.engine_version ?? "rules-v2"}
             </span>
           </div>
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-1 md:hidden">
             {NAV_ITEMS.map(({ href, icon: Icon, label }) => (
               <Link
                 key={href}
                 href={href}
                 aria-label={label}
-                className={`p-2 rounded-md ${
-                  pathname === href ? "bg-[#172330] text-[#22d3ee]" : "text-[#94a3b8]"
+                className={`p-2 ${
+                  pathname === href ? "text-[#f05a1f]" : "text-[#a1a1aa]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
               </Link>
             ))}
           </div>
-          <div className="hidden md:flex items-center gap-2 text-xs text-[#94a3b8]">
-            <span>Active Missions:</span>
-            <span className="mono text-[#f1f5f9]">{missions?.length ?? 0}</span>
+          <div className="hidden md:flex items-center gap-2 mono text-[10px] uppercase tracking-[0.14em] text-[#a1a1aa]">
+            <span>Missions:</span>
+            <span className="text-[#f05a1f] tabular-nums">{missions?.length ?? 0}</span>
           </div>
         </header>
 
