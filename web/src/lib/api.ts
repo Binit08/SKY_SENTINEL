@@ -1,0 +1,156 @@
+import type {
+  EvidenceBundle,
+  Frame,
+  HealthStatus,
+  Incident,
+  MissionListItem,
+  RuleConfig,
+  RunSnapshot,
+  RunSummaryItem,
+  ScenarioMeta,
+  TelemetrySample,
+  ZoneConfig,
+} from "./types";
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    credentials: "same-origin",
+    headers: {
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const data = (await res.json()) as { detail?: string };
+      if (data.detail) detail = data.detail;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new Error(detail);
+  }
+  return (await res.json()) as T;
+}
+
+export const skyApi = {
+  health: () => req<HealthStatus>("/api/health"),
+  scenarios: () => req<ScenarioMeta[]>("/api/scenarios"),
+  listMissions: () => req<MissionListItem[]>("/api/missions"),
+  createMission: (payload: {
+    scenario: "north-gate-v1" | "night-yard-v1";
+    threshold_s: number;
+    title?: string;
+    rule_config?: RuleConfig;
+    zones?: ZoneConfig[];
+  }) =>
+    req<RunSnapshot>("/api/missions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  startMission: (mid: string) =>
+    req<RunSnapshot>(`/api/missions/${encodeURIComponent(mid)}/start`, { method: "POST" }),
+  pauseMission: (mid: string) =>
+    req<RunSnapshot>(`/api/missions/${encodeURIComponent(mid)}/pause`, { method: "POST" }),
+  resumeMission: (mid: string) =>
+    req<RunSnapshot>(`/api/missions/${encodeURIComponent(mid)}/resume`, { method: "POST" }),
+  listRuns: (mid: string) =>
+    req<RunSummaryItem[]>(`/api/missions/${encodeURIComponent(mid)}/runs`),
+  telemetry: (mid: string, runId?: string) =>
+    req<TelemetrySample[]>(
+      `/api/missions/${encodeURIComponent(mid)}/telemetry${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`
+    ),
+  runSnapshot: (runId: string) =>
+    req<RunSnapshot>(`/api/runs/${encodeURIComponent(runId)}/snapshot`),
+  runFrames: (runId: string, params?: { object?: string; zone?: string; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.object) qs.set("object", params.object);
+    if (params?.zone) qs.set("zone", params.zone);
+    qs.set("limit", String(params?.limit ?? 500));
+    return req<Frame[]>(`/api/runs/${encodeURIComponent(runId)}/frames?${qs.toString()}`);
+  },
+  runIncidents: (
+    runId: string,
+    params?: { status?: string; severity?: string; zone?: string }
+  ) => {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set("status", params.status);
+    if (params?.severity) qs.set("severity", params.severity);
+    if (params?.zone) qs.set("zone", params.zone);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return req<Incident[]>(`/api/runs/${encodeURIComponent(runId)}/incidents${suffix}`);
+  },
+  incidentDetail: (runId: string, incId: string) =>
+    req<Incident>(
+      `/api/runs/${encodeURIComponent(runId)}/incidents/${encodeURIComponent(incId)}`
+    ),
+  evidenceBundle: (runId: string, eventId: string, padFrames = 2) =>
+    req<EvidenceBundle>(
+      `/api/runs/${encodeURIComponent(runId)}/evidence/${encodeURIComponent(eventId)}?pad_frames=${padFrames}`
+    ),
+  incidentAction: (
+    runId: string,
+    incId: string,
+    action: "acknowledge" | "escalate" | "dismiss" | "close",
+    version: number,
+    reason: string,
+    actor = "operator"
+  ) =>
+    req<Incident>(
+      `/api/runs/${encodeURIComponent(runId)}/incidents/${encodeURIComponent(incId)}/${action}`,
+      {
+        method: "POST",
+        headers: {
+          "If-Match": `"${version}"`,
+          "Idempotency-Key": `${incId}-${action}-v${version}-${Date.now()}`,
+        },
+        body: JSON.stringify({ reason, actor }),
+      }
+    ),
+  rerun: (runId: string, label: string, ruleConfig: RuleConfig, zones?: ZoneConfig[]) =>
+    req<RunSnapshot>(`/api/runs/${encodeURIComponent(runId)}/rerun`, {
+      method: "POST",
+      body: JSON.stringify({ label, rule_config: ruleConfig, zones }),
+    }),
+};
+
+export function fmtSeq(seq: number | null | undefined): string {
+  const s = Math.max(0, Number(seq ?? 0));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+export function severityClass(severity: string): string {
+  switch (severity) {
+    case "critical":
+      return "bg-red-500/15 text-red-400 border-red-500/40";
+    case "high":
+      return "bg-amber-500/15 text-amber-300 border-amber-500/40";
+    case "medium":
+      return "bg-cyan-500/15 text-cyan-300 border-cyan-500/40";
+    default:
+      return "bg-slate-500/15 text-slate-300 border-slate-500/40";
+  }
+}
+
+export function statusClass(status: string): string {
+  switch (status) {
+    case "open":
+    case "running":
+      return "bg-emerald-500/15 text-emerald-300 border-emerald-500/40";
+    case "acknowledged":
+    case "paused":
+      return "bg-cyan-500/15 text-cyan-300 border-cyan-500/40";
+    case "escalated":
+    case "interrupted":
+      return "bg-red-500/15 text-red-400 border-red-500/40";
+    case "closed":
+    case "complete":
+      return "bg-slate-600/20 text-slate-300 border-slate-500/35";
+    default:
+      return "bg-slate-700/25 text-slate-300 border-slate-600/40";
+  }
+}
