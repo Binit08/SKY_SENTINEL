@@ -400,11 +400,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Bottom Row: Telemetry Chart (drone/simulated only) */}
-      {snap?.source_type === "prerecorded" ? (
-        <div className="bg-[#161616] border border-[#282828] px-4 py-3 text-xs text-[#b4b4bc]">
-          Fixed-camera recording — drone battery, heading, speed, and altitude telemetry do not apply.
-        </div>
-      ) : (
+      {snap?.source_type !== "prerecorded" && (
         <div className="bg-[#161616] border border-[#282828] p-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold">Telemetry History</h2>
