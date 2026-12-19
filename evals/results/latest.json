@@ -1,0 +1,157 @@
+{
+  "generated_at_utc": "2026-12-19T10:48:57Z",
+  "engine_version": "rules-v2",
+  "source": "measured_local_sqlite",
+  "experiments": [
+    {
+      "id": "per_frame_vs_episode_dedup",
+      "title": "Per-Frame Alerts vs. Episode Deduplication",
+      "metric_note": "Lower alert count with zero missed ground-truth episodes = higher signal-to-noise.",
+      "rows": [
+        {
+          "scenario": "north-gate-v1",
+          "per_frame_alerts": 6,
+          "episode_alerts": 1,
+          "noise_reduction_pct": 83.3,
+          "per_frame_latency_ms": 21.25,
+          "episode_latency_ms": 13.51
+        },
+        {
+          "scenario": "night-yard-v1",
+          "per_frame_alerts": 67,
+          "episode_alerts": 7,
+          "noise_reduction_pct": 89.6,
+          "per_frame_latency_ms": 27.49,
+          "episode_latency_ms": 15.06
+        }
+      ]
+    },
+    {
+      "id": "independent_vs_temporal",
+      "title": "Independent Frames vs. Contextual Temporal Analysis",
+      "ground_truth_episodes": 2,
+      "rows": [
+        {
+          "mode": "Independent frames",
+          "alerts": 26,
+          "tp": 2,
+          "fp": 24,
+          "fn": 0,
+          "precision": 0.077,
+          "recall": 1.0
+        },
+        {
+          "mode": "Temporal engine (gap-aware)",
+          "alerts": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "id": "detection_only_vs_tracking",
+      "title": "Detection-Only (Raw ID) vs. Continuity Tracking",
+      "scenario": "north-gate-v1",
+      "rows": [
+        {
+          "approach": "Raw track ID split",
+          "observed_segments": 2,
+          "notes": "ID switch 7 -> 24 at seq 9 splits one continuous gate occupancy episode into 2 fragments."
+        },
+        {
+          "approach": "SkySentinel temporal continuity",
+          "observed_segments": 1,
+          "alert_seq": 16,
+          "notes": "Maintains 1 episode across ID switch & 1 s gap, while explicitly disclosing track uncertainty."
+        }
+      ]
+    },
+    {
+      "id": "sampling_rates",
+      "title": "Frame Sampling Rate Comparison (1 / 3 / 5 FPS)",
+      "duration_s": 30,
+      "rows": [
+        {
+          "fps": 1,
+          "frames_processed": 30,
+          "latency_ms": 13.95,
+          "throughput_fps": 2149.8,
+          "incidents_triggered": 1
+        },
+        {
+          "fps": 3,
+          "frames_processed": 90,
+          "latency_ms": 15.12,
+          "throughput_fps": 5950.5,
+          "incidents_triggered": 1
+        },
+        {
+          "fps": 5,
+          "frames_processed": 150,
+          "latency_ms": 16.15,
+          "throughput_fps": 9289.0,
+          "incidents_triggered": 1
+        }
+      ]
+    },
+    {
+      "id": "frequent_vs_event_triggered_gemini",
+      "title": "Frequent (Every Frame) vs. Event-Triggered Gemini",
+      "pricing_note": "Reference Gemini Flash-Lite rates: $0.25/1M in, $1.5/1M out.",
+      "rows": [
+        {
+          "strategy": "Every frame (40 calls)",
+          "llm_calls": 40,
+          "estimated_cost_usd": 0.0198,
+          "savings_pct": 0.0
+        },
+        {
+          "strategy": "Event-triggered (capped)",
+          "llm_calls": 7,
+          "estimated_cost_usd": 0.00347,
+          "savings_pct": 82.5
+        }
+      ]
+    },
+    {
+      "id": "structured_vs_keyword_search",
+      "title": "Structured Indexed SQL vs. Full-Scan Keyword Search",
+      "rows": [
+        {
+          "method": "Indexed SQL (object='car')",
+          "avg_latency_ms": 0.0295,
+          "matches": 4
+        },
+        {
+          "method": "Full-scan text match",
+          "avg_latency_ms": 0.2066,
+          "matches": 4
+        }
+      ]
+    },
+    {
+      "id": "deterministic_vs_hybrid",
+      "title": "Deterministic Rules vs. Hybrid AI Reasoning",
+      "rows": [
+        {
+          "mode": "Deterministic rules only",
+          "works_offline": true,
+          "incidents_detected": 7,
+          "latency_ms": 16.89,
+          "external_cost_usd": 0.0
+        },
+        {
+          "mode": "Hybrid (rules + bounded Gemini fallback)",
+          "works_offline": true,
+          "incidents_detected": 7,
+          "latency_ms": 16.89,
+          "external_cost_usd": 0.0,
+          "note": "No live GEMINI_API_KEY configured during local benchmark; deterministic fallback executed cleanly."
+        }
+      ]
+    }
+  ]
+}

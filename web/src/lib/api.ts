@@ -1,5 +1,6 @@
 import type {
   AnalystAnswer,
+  BenchmarkReport,
   EvidenceBundle,
   Frame,
   HealthStatus,
@@ -8,6 +9,7 @@ import type {
   MissionListItem,
   MissionSummaryReport,
   RuleConfig,
+  RunComparison,
   RunSnapshot,
   RunSummaryItem,
   ScenarioMeta,
@@ -129,6 +131,12 @@ export const skyApi = {
     ),
   runSummary: (runId: string) =>
     req<MissionSummaryReport>(`/api/runs/${encodeURIComponent(runId)}/summary`),
+  compareRuns: (runA: string, runB: string) =>
+    req<RunComparison>(
+      `/api/runs/${encodeURIComponent(runA)}/compare/${encodeURIComponent(runB)}`
+    ),
+  latestBenchmarks: () => req<BenchmarkReport>("/api/benchmarks/latest"),
+  runBenchmarks: () => req<BenchmarkReport>("/api/benchmarks/run", { method: "POST" }),
 };
 
 export function fmtSeq(seq: number | null | undefined): string {

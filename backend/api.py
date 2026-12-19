@@ -21,6 +21,8 @@ from backend import ai_tools
 from backend import db as db_mod
 from backend import gemini_client
 from backend import service
+from backend import video_pipeline
+from evals import run_benchmarks
 from backend.incidents import apply_incident_action, serialize_incident
 from backend.models import Frame, IncidentActionRequest, MissionCreate, RerunRequest
 from backend.rules import ENGINE_VERSION
@@ -180,8 +182,12 @@ def create_app() -> FastAPI:
             "engine_version": ENGINE_VERSION,
             "ai_provider": gemini_client.provider_status(),
             "video_pipeline": {
-                "status": "deferred_m4",
-                "note": "Deterministic simulated scenarios active.",
+                "status": "ready" if __import__("shutil").which("ffmpeg") else "ffmpeg_missing",
+                "yolo_available": video_pipeline.has_yolo_runtime(),
+                "note": (
+                    "FFmpeg frame extraction active."
+                    + (" YOLO11n available." if video_pipeline.has_yolo_runtime() else " YOLO11n optional (index-only mode).")
+                ),
             },
         }
 
@@ -663,5 +669,39 @@ def create_app() -> FastAPI:
         key = _owner(request)
         with _tx(write=True) as con:
             return gemini_client.annotate_incident(con, key, run_id, inc_id)
+
+    # ── M4: Reproducible Benchmarks & Bounded Video Pipeline ─────────────────
+    @app.get("/api/benchmarks/latest")
+    def get_latest_benchmarks():
+        path = run_benchmarks.RESULTS_PATH
+        if not path.exists():
+            raise HTTPException(404, "No benchmark artifact generated yet. Run POST /api/benchmarks/run.")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    @app.post("/api/benchmarks/run")
+    def execute_benchmarks():
+        return run_benchmarks.run_all(save=True)
+
+    @app.post("/api/videos/upload", status_code=202)
+    async def upload_video(
+        request: Request,
+        response: Response,
+        filename: str = Query(..., min_length=1, max_length=180),
+        fps: int = Query(1, ge=1, le=5),
+    ):
+        key = _owner(request, response)
+        content_len = request.headers.get("content-length")
+        if content_len and content_len.isdigit() and int(content_len) > video_pipeline.MAX_UPLOAD_BYTES:
+            raise HTTPException(413, f"File exceeds maximum size limit ({video_pipeline.MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
+        body = await request.body()
+        return video_pipeline.enqueue_video_job(key, filename, body, fps=fps)
+
+    @app.get("/api/jobs/{job_id}")
+    def get_video_job(job_id: str, request: Request):
+        return video_pipeline.get_job(_owner(request), job_id)
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_video_job(job_id: str, request: Request):
+        return video_pipeline.cancel_job(_owner(request), job_id)
 
     return app

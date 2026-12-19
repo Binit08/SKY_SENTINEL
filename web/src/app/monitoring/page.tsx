@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pause, PenTool, Play, RotateCcw, UploadCloud } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SiteCanvas } from "@/components/site-canvas";
 import { fmtSeq, skyApi, statusClass } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
@@ -22,6 +22,54 @@ export default function MonitoringPage() {
   } = useOpsStore();
   const [drawingMode, setDrawingMode] = useState(false);
   const [objectFilter, setObjectFilter] = useState("");
+  const [uploadFps, setUploadFps] = useState<1 | 3 | 5>(1);
+  const [uploadJobId, setUploadJobId] = useState<string | null>(null);
+  const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const { data: uploadJob } = useQuery({
+    queryKey: ["video-job", uploadJobId],
+    queryFn: async () => {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(uploadJobId!)}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("Failed to read upload job status");
+      return (await res.json()) as {
+        id: string;
+        original_name: string;
+        status: string;
+        phase: string;
+        processed: number;
+        total: number;
+        detector_status: string;
+        error: string | null;
+      };
+    },
+    enabled: !!uploadJobId,
+    refetchInterval: (q) =>
+      q.state.data && (q.state.data.status === "queued" || q.state.data.status === "running")
+        ? 800
+        : false,
+  });
+
+  const handleVideoUpload = async (file: File) => {
+    setUploadErr(null);
+    try {
+      const res = await fetch(
+        `/api/videos/upload?filename=${encodeURIComponent(file.name)}&fps=${uploadFps}`,
+        { method: "POST", body: file, credentials: "same-origin" }
+      );
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))) as { detail?: string };
+        throw new Error(d.detail || `Upload failed (${res.status})`);
+      }
+      const data = (await res.json()) as { id: string };
+      setUploadJobId(data.id);
+    } catch (err) {
+      setUploadErr(err instanceof Error ? err.message : "Upload failed");
+    }
+  };
 
   const { data: scenarios } = useQuery({
     queryKey: ["scenarios"],
@@ -204,20 +252,64 @@ export default function MonitoringPage() {
             </div>
           </div>
 
-          {/* Honest placeholder for M4 real video upload */}
-          <div className="rounded-xl bg-[#101923] border border-dashed border-[#2c3f55] p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <UploadCloud className="h-5 w-5 text-[#64748b]" />
-              <div>
-                <div className="text-sm font-medium">Real Video Upload (YOLO11n + ByteTrack)</div>
-                <div className="text-xs text-[#94a3b8]">
-                  Scheduled for Milestone 4 — isolated async worker with FFmpeg PTS normalization and 6-class tracking.
+          {/* Bounded FFmpeg Video Upload */}
+          <div className="rounded-xl bg-[#101923] border border-[#223042] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <UploadCloud className="h-5 w-5 text-[#22d3ee]" />
+                <div>
+                  <div className="text-sm font-medium">Real Video Upload (FFmpeg PTS Pipeline)</div>
+                  <div className="text-xs text-[#94a3b8]">
+                    Validates container signature (.mp4/.mov/.webm/.mkv, max 50 MB) and indexes frames in a background thread.
+                  </div>
                 </div>
               </div>
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="Sampling FPS"
+                  value={uploadFps}
+                  onChange={(e) => setUploadFps(Number(e.target.value) as 1 | 3 | 5)}
+                  className="h-8 rounded-md bg-[#0b121b] border border-[#223042] px-2 text-xs mono"
+                >
+                  <option value={1}>1 FPS</option>
+                  <option value={3}>3 FPS</option>
+                  <option value={5}>5 FPS</option>
+                </select>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".mp4,.mov,.webm,.mkv"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleVideoUpload(f);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="h-8 px-3 rounded-md bg-[#172330] border border-cyan-500/40 text-cyan-200 text-xs font-medium hover:bg-cyan-500/15"
+                >
+                  Upload Clip
+                </button>
+              </div>
             </div>
-            <span className="mono text-[10px] px-2.5 py-1 rounded border border-[#223042] text-[#94a3b8]">
-              COMING IN M4
-            </span>
+            {uploadErr && (
+              <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/35 rounded-md px-3 py-2">
+                {uploadErr}
+              </div>
+            )}
+            {uploadJob && (
+              <div className="rounded-lg bg-[#0b121b] border border-[#223042] p-3 text-xs mono flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {uploadJob.original_name} · <strong className="text-[#22d3ee]">{uploadJob.status.toUpperCase()}</strong> ({uploadJob.phase})
+                </span>
+                <span className="text-[#94a3b8]">
+                  {uploadJob.processed}/{uploadJob.total || "?"} frames · {uploadJob.detector_status}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

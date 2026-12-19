@@ -320,6 +320,51 @@ export interface MissionSummaryReport {
   uncertainty_flags: string[];
 }
 
+export interface RunComparison {
+  mission_id: string;
+  label_a: string;
+  label_b: string;
+  config_hash_a: string;
+  config_hash_b: string;
+  run_a: {
+    run_id: string;
+    incident_count: number;
+    event_count: number;
+    by_rule: Record<string, number>;
+    by_severity: Record<string, number>;
+    avg_risk_score: number;
+    max_risk_score: number;
+  };
+  run_b: {
+    run_id: string;
+    incident_count: number;
+    event_count: number;
+    by_rule: Record<string, number>;
+    by_severity: Record<string, number>;
+    avg_risk_score: number;
+    max_risk_score: number;
+  };
+  delta: {
+    incident_count: number;
+    event_count: number;
+    avg_risk_score: number;
+    dedup_ratio: number;
+  };
+}
+
+export interface BenchmarkReport {
+  generated_at_utc: string;
+  engine_version: string;
+  source: string;
+  experiments: {
+    id: string;
+    title: string;
+    metric_note?: string;
+    pricing_note?: string;
+    rows: Record<string, unknown>[];
+  }[];
+}
+
 export const DEFAULT_RULE_CONFIG: RuleConfig = {
   gate_occupancy_s: 10,
   loitering_s: 120,
