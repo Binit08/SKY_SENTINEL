@@ -90,11 +90,12 @@ export function SiteCanvas({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Label
+      // Clean operator-facing zone label (risk weights live inside Incident Intelligence)
       const [lx, ly] = z.polygon[0];
-      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = isRestricted ? "#fca5a5" : "#a1a1aa";
-      ctx.fillText(`${z.name.toUpperCase()} (${z.sensitivity}pt)`, lx * w + 8, ly * h + 16);
+      const tag = z.kind === "restricted" ? `${z.name.toUpperCase()} · RESTRICTED` : z.name.toUpperCase();
+      ctx.fillText(tag, lx * w + 8, ly * h + 16);
     }
 
     // Draw unknown / signal-loss overlay

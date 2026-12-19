@@ -117,7 +117,10 @@ export default function IncidentsPage() {
                     <span>Rule: {inc.rule_id}</span>
                     <span>Zone: {inc.zone}</span>
                     <span>
-                      Window: {fmtSeq(inc.start_seq)} → {inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
+                      {fmtSeq(inc.start_seq)}–{inc.end_seq !== null ? fmtSeq(inc.end_seq) : "active"}
+                    </span>
+                    <span className={inc.end_seq !== null ? "text-[#a1a1aa]" : "text-[#f05a1f]"}>
+                      {inc.end_seq !== null ? "Episode ended" : "Active now"}
                     </span>
                   </div>
                   {inc.uncertainty_notes && (

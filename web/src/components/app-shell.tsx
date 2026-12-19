@@ -34,7 +34,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { activeMissionId, activeRunId, setActive } = useOpsStore();
+  const { activeMissionId, activeRunId, setActive, setScenario } = useOpsStore();
 
   const { data: health, isError: healthErr } = useQuery({
     queryKey: ["health"],
@@ -51,9 +51,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!activeMissionId && missions && missions.length > 0) {
-      setActive(missions[0].id, missions[0].active_run_id);
+      const latest = missions[0];
+      setActive(latest.id, latest.active_run_id);
+      if (
+        latest.scenario === "north-gate-v1" ||
+        latest.scenario === "night-yard-v1" ||
+        latest.scenario === "outdoor-real-v1"
+      ) {
+        setScenario(latest.scenario);
+      }
     }
-  }, [activeMissionId, missions, setActive]);
+  }, [activeMissionId, missions, setActive, setScenario]);
 
   // Render full-bleed editorial landing hero without the ops sidebar
   if (pathname === "/") {
@@ -141,15 +149,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 dot-mesh-subtle">
-        {/* Top Mobile/Context Header */}
-        <header className="h-14 shrink-0 border-b border-[#262626] bg-[#111111]/85 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 overflow-x-auto">
+        {/* Top Mobile/Context Header (Consolidated Live Health + Source Badges) */}
+        <header className="h-12 shrink-0 border-b border-[#262626] bg-[#111111]/90 backdrop-blur px-4 md:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 overflow-x-auto">
             <Link href="/" className="md:hidden text-sm font-semibold text-[#f5f5f4] flex items-center gap-2 shrink-0">
               <span className="w-2 h-2 bg-[#f05a1f] inline-block" />
               SkySentinel
             </Link>
             <span
-              className={`mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 border whitespace-nowrap ${
+              className={`mono text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 border whitespace-nowrap ${
                 isPrerecorded
                   ? "border-[#f05a1f]/50 bg-[#f05a1f]/10 text-[#ff8b5e]"
                   : "border-[#333333] bg-[#1a1a1a] text-[#a1a1aa]"
@@ -157,10 +165,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {isPrerecorded
                 ? "Prerecorded · YOLO11n+ByteTrack"
-                : "Simulated · 1 Hz Server Clock"}
+                : "Simulated · 1 Hz"}
             </span>
-            <span className="hidden sm:inline mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 border border-[#262626] bg-[#161616] text-[#a1a1aa]">
-              Engine: {health?.engine_version ?? "rules-v2"}
+            <span
+              className={`hidden sm:inline-flex items-center gap-1.5 mono text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 border border-[#262626] bg-[#161616] whitespace-nowrap ${
+                dbConnected ? "text-[#22c55e]" : "text-[#ef4444]"
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${dbConnected ? "bg-[#22c55e]" : "bg-[#ef4444]"}`} />
+              DB {dbConnected ? "Online" : "Stale"}
+            </span>
+            <span
+              className={`hidden lg:inline mono text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 border border-[#262626] bg-[#161616] whitespace-nowrap ${
+                health?.ai_provider?.configured && health.ai_provider.circuit_breaker !== "open"
+                  ? "text-[#f05a1f]"
+                  : "text-[#a1a1aa]"
+              }`}
+            >
+              AI: {aiStatusLabel}
             </span>
           </div>
           <div className="flex items-center gap-1 md:hidden">
@@ -177,13 +199,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </div>
-          <div className="hidden md:flex items-center gap-2 mono text-[10px] uppercase tracking-[0.14em] text-[#a1a1aa]">
-            <span>Missions:</span>
-            <span className="text-[#f05a1f] tabular-nums">{missions?.length ?? 0}</span>
+          <div className="hidden md:flex items-center gap-3 mono text-[10px] uppercase tracking-[0.14em] text-[#a1a1aa]">
+            <span className="hidden xl:inline text-[#71717a]">{health?.engine_version ?? "rules-v2"}</span>
+            <span>
+              Missions: <span className="text-[#f05a1f] tabular-nums">{missions?.length ?? 0}</span>
+            </span>
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 overflow-x-hidden">{children}</main>
+        <main className="flex-1 p-4 md:p-5 overflow-x-hidden">{children}</main>
       </div>
     </div>
   );

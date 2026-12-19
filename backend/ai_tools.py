@@ -415,11 +415,15 @@ def get_mission_summary(
     ]
 
     # Crisp one-sentence summary (PDF brownie point) strictly derived from SQL facts.
+    def _pl(n: int, singular: str, plural: str | None = None) -> str:
+        word = singular if n == 1 else (plural or f"{singular}s")
+        return f"{n} {word}"
+
     if total_frames == 0:
         one_sentence = f"Run {run_id} has not indexed any observations yet (insufficient evidence)."
     elif len(inc_rows) == 0:
         gap_clause = (
-            f"with {unknown_frames} unknown frame(s) ({coverage_pct}% coverage)"
+            f"with {_pl(unknown_frames, 'unknown frame')} ({coverage_pct}% coverage)"
             if unknown_frames > 0
             else "with 100% confirmed visibility"
         )
@@ -431,13 +435,13 @@ def get_mission_summary(
         rule_list = ", ".join(f"{k.replace('_', ' ')} ({v})" for k, v in by_rule.items())
         peak = inc_rows[0]
         gap_clause = (
-            f" across {coverage_pct}% confirmed visibility ({unknown_frames} unknown gap frame(s))"
+            f" across {coverage_pct}% confirmed visibility ({_pl(unknown_frames, 'unknown gap frame')})"
             if unknown_frames > 0
             else " with full visibility"
         )
         one_sentence = (
-            f"Over {total_frames} indexed second(s) in {run_row['scenario'] or 'manual'} "
-            f"({run_row['source_type']}), SkySentinel raised {len(inc_rows)} deduplicated incident(s) "
+            f"Over {_pl(total_frames, 'indexed second')} in {run_row['scenario'] or 'manual'} "
+            f"({run_row['source_type']}), SkySentinel raised {_pl(len(inc_rows), 'deduplicated incident')} "
             f"— {rule_list} — peaking at risk {peak['risk_score']}/100 ({peak['severity']}){gap_clause}."
         )
 

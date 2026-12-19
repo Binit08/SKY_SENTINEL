@@ -103,7 +103,9 @@ export default function ReportsPage() {
               <div className="rounded-lg bg-[#121212] border border-[#282828] p-3">
                 <div className="text-[#71717a] mono text-[10px]">SIGNAL LOSS</div>
                 <div className="text-lg font-semibold mono mt-1">{report.telemetry.signal_lost_samples}</div>
-                <div className="text-[11px] text-[#a1a1aa]">dropped sample(s)</div>
+                <div className="text-[11px] text-[#a1a1aa]">
+                  {report.telemetry.signal_lost_samples === 1 ? "dropped sample" : "dropped samples"}
+                </div>
               </div>
             </div>
           </div>
