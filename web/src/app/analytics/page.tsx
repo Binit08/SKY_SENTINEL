@@ -112,17 +112,23 @@ export default function AnalyticsPage() {
                 <span className="mono text-[10px] text-[#a1a1aa]">{geminiExp.pricing_note}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mono">
-                {geminiExp.rows.map((r, i) => (
-                  <div key={i} className="rounded-lg bg-[#121212] border border-[#282828] p-3">
-                    <div className="text-[#a1a1aa]">{String(r.strategy)}</div>
-                    <div className="text-lg font-semibold text-[#f5f5f4] mt-1">
-                      {String(r.llm_calls)} calls · ${String(r.estimated_cost_usd)}
+                {geminiExp.rows.map((r, i) => {
+                  const strat = String(r.strategy).replace(/\s*\(\d+\s*calls?\)/i, "");
+                  const savings = Number(r.savings_pct ?? 0);
+                  return (
+                    <div key={i} className="rounded-lg bg-[#121212] border border-[#282828] p-3">
+                      <div className="text-[#b4b4bc]">{strat}</div>
+                      <div className="text-lg font-semibold text-[#f5f5f4] mt-1">
+                        {String(r.llm_calls)} calls · ${String(r.estimated_cost_usd)}
+                      </div>
+                      {savings > 0 && (
+                        <div className="text-emerald-300 text-[11px]">
+                          Savings: {savings}%
+                        </div>
+                      )}
                     </div>
-                    <div className="text-emerald-300 text-[11px]">
-                      Savings: {String(r.savings_pct)}%
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

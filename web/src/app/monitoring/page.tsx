@@ -330,7 +330,6 @@ export default function MonitoringPage() {
 
             {isClearEndFrame && (
               <div className="text-[11px] text-[#b4b4bc] bg-[#121212] border border-[#282828] px-3 py-1.5">
-                No monitored objects detected in the final sample (<span className="mono text-[#f5f5f4]">{fmtSeq(activeFrame?.seq)}</span>).{" "}
                 <strong className="text-[#f05a1f]">Select a time below</strong> to review earlier detections.
               </div>
             )}
@@ -454,30 +453,32 @@ export default function MonitoringPage() {
               <summary className="cursor-pointer text-[#8e8e98] hover:text-[#f5f5f4] select-none">
                 Technical details
               </summary>
-              <div className="grid grid-cols-2 gap-2 text-xs mono mt-2">
-                {[
-                  [
-                    "ALTITUDE",
-                    snap?.source_type === "prerecorded"
-                      ? "N/A (fixed camera)"
-                      : activeFrame
-                      ? `${activeFrame.altitude_m} m`
-                      : "—",
-                  ],
-                  ["BATTERY", batteryText],
-                  ["HEADING", headingText],
-                  ["SPEED", speedText],
-                  ["ZONE", activeFrame?.zone ? zoneLabel(activeFrame.zone) : "—"],
-                  ["TRACK ID", trackText],
-                ].map(([label, val]) => (
-                  <div key={label} className="bg-[#121212] border border-[#282828] px-2.5 py-2">
-                    <div className="text-[11px] text-[#b4b4bc]">{label}</div>
-                    <div className={`mt-0.5 truncate ${val.startsWith("N/A") || val.startsWith("None") ? "text-[#8e8e98]" : "text-[#f5f5f4]"}`}>
-                      {val}
-                    </div>
+              {snap?.source_type === "prerecorded" ? (
+                <div className="text-[11px] text-[#b4b4bc] mt-2 space-y-1">
+                  <div>Drone telemetry not applicable (fixed camera).</div>
+                  <div className="mono text-[#8e8e98]">
+                    Zone: {activeFrame?.zone ? zoneLabel(activeFrame.zone) : "—"} · Track: {trackText}
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 text-xs mono mt-2">
+                  {[
+                    ["ALTITUDE", activeFrame ? `${activeFrame.altitude_m} m` : "—"],
+                    ["BATTERY", batteryText],
+                    ["HEADING", headingText],
+                    ["SPEED", speedText],
+                    ["ZONE", activeFrame?.zone ? zoneLabel(activeFrame.zone) : "—"],
+                    ["TRACK ID", trackText],
+                  ].map(([label, val]) => (
+                    <div key={label} className="bg-[#121212] border border-[#282828] px-2.5 py-2">
+                      <div className="text-[11px] text-[#b4b4bc]">{label}</div>
+                      <div className={`mt-0.5 truncate ${val.startsWith("N/A") || val.startsWith("None") ? "text-[#8e8e98]" : "text-[#f5f5f4]"}`}>
+                        {val}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               {snap?.model_version && (
                 <div className="mono text-[11px] text-[#8e8e98] mt-2">
                   Detector: {snap.model_version} · Source: {snap.source_type}

@@ -399,54 +399,60 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom Row: Telemetry Chart */}
-      <div className="bg-[#161616] border border-[#282828] p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold">Telemetry History</h2>
-          <span className="mono text-[10px] text-[#a1a1aa]">
-            {telemetry.length} {telemetry.length === 1 ? "sample" : "samples"}
-          </span>
+      {/* Bottom Row: Telemetry Chart (drone/simulated only) */}
+      {snap?.source_type === "prerecorded" ? (
+        <div className="bg-[#161616] border border-[#282828] px-4 py-3 text-xs text-[#b4b4bc]">
+          Fixed-camera recording — drone battery, heading, speed, and altitude telemetry do not apply.
         </div>
-        {chartData.length < 2 ? (
-          <div className="h-40 flex items-center justify-center text-xs text-[#a1a1aa] border border-dashed border-[#282828]">
-            No telemetry samples yet.
+      ) : (
+        <div className="bg-[#161616] border border-[#282828] p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">Telemetry History</h2>
+            <span className="mono text-[11px] text-[#b4b4bc]">
+              {telemetry.length} {telemetry.length === 1 ? "sample" : "samples"}
+            </span>
           </div>
-        ) : (
-          <div className="h-40">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <XAxis dataKey="sec" stroke="#71717a" fontSize={11} tickFormatter={(v) => `${v}s`} />
-                <YAxis stroke="#71717a" fontSize={11} domain={[0, 100]} />
-                <Tooltip
-                  contentStyle={{
-                    background: "#121212",
-                    border: "1px solid #282828",
-                    borderRadius: "4px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="battery"
-                  name="Battery %"
-                  stroke="#e5e5e5"
-                  fill="#e5e5e5"
-                  fillOpacity={0.12}
-                  connectNulls
-                />
-                <Area
-                  type="monotone"
-                  dataKey="altitude"
-                  name="Altitude m"
-                  stroke="#f05a1f"
-                  fill="#f05a1f"
-                  fillOpacity={0.14}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
+          {chartData.length < 2 ? (
+            <div className="h-40 flex items-center justify-center text-xs text-[#b4b4bc] border border-dashed border-[#282828]">
+              No telemetry samples yet.
+            </div>
+          ) : (
+            <div className="h-40">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData}>
+                  <XAxis dataKey="sec" stroke="#71717a" fontSize={11} tickFormatter={(v) => `${v}s`} />
+                  <YAxis stroke="#71717a" fontSize={11} domain={[0, 100]} />
+                  <Tooltip
+                    contentStyle={{
+                      background: "#121212",
+                      border: "1px solid #282828",
+                      borderRadius: "4px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="battery"
+                    name="Battery %"
+                    stroke="#e5e5e5"
+                    fill="#e5e5e5"
+                    fillOpacity={0.12}
+                    connectNulls
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="altitude"
+                    name="Altitude m"
+                    stroke="#f05a1f"
+                    fill="#f05a1f"
+                    fillOpacity={0.14}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

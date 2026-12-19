@@ -153,8 +153,8 @@ function ReplayInner() {
     <div className="space-y-4 max-w-[1360px] mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold tracking-tight">Replay</h1>
-        <span className="mono text-[11px] text-[#a1a1aa]">
-          {hasVideo ? "Video & overlay synced · 1 frame per second" : "1 frame per second"}
+        <span className="mono text-[11px] text-[#b4b4bc]">
+          {hasVideo ? "Video & overlay synced" : "One-second samples"}
         </span>
       </div>
 
@@ -273,15 +273,16 @@ function ReplayInner() {
           <h2 className="text-sm font-semibold">Sample Details</h2>
           {currentFrame ? (
             <div className="text-xs space-y-2">
-              <div className="text-[#f5f5f4]">{cleanObservation(currentFrame.description, currentFrame.zone)}</div>
-              <div className="text-[#b4b4bc]">
+              <div className="text-[#f5f5f4]">
                 {currentFrame.object === "empty"
-                  ? "No monitored objects detected"
+                  ? "No monitored objects detected in this sample."
                   : currentFrame.object === "unknown"
-                  ? "Footage unavailable for this sample"
-                  : `${currentFrame.object.charAt(0).toUpperCase() + currentFrame.object.slice(1)} detected`}{" "}
-                · {zoneLabel(currentFrame.zone)}
+                  ? "Footage unavailable for this sample."
+                  : `${cleanObservation(currentFrame.description, currentFrame.zone)}`}
               </div>
+              {currentFrame.object !== "empty" && currentFrame.object !== "unknown" && (
+                <div className="text-[#b4b4bc]">Primary zone: {zoneLabel(currentFrame.zone)}</div>
+              )}
               <details className="text-[11px] text-[#b4b4bc] pt-1">
                 <summary className="cursor-pointer text-[#8e8e98] hover:text-[#f5f5f4] select-none">
                   Technical details

@@ -22,6 +22,13 @@ export default function SimulationPage() {
     enabled: !!activeMissionId,
   });
 
+  const { data: activeSnap } = useQuery({
+    queryKey: ["snapshot", activeRunId],
+    queryFn: () => skyApi.runSnapshot(activeRunId!),
+    enabled: !!activeRunId,
+  });
+  const isFixedCam = activeSnap?.source_type === "prerecorded";
+
   const updateCfg = (patch: Partial<RuleConfig>) => {
     if (rerunMutation.isError) rerunMutation.reset();
     setCfg((prev) => ({ ...prev, ...patch }));
@@ -112,14 +119,17 @@ export default function SimulationPage() {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#b4b4bc]">Low battery alert (5–50%)</span>
+              <span className="text-[#b4b4bc]">
+                Low battery alert (5–50%){isFixedCam ? " · patrol only" : ""}
+              </span>
               <input
                 type="number"
                 min={5}
                 max={50}
+                disabled={isFixedCam}
                 value={cfg.low_battery_pct}
                 onChange={(e) => updateCfg({ low_battery_pct: Number(e.target.value) })}
-                className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-2.5 mono"
+                className="w-full h-9 rounded-lg bg-[#121212] border border-[#282828] px-2.5 mono disabled:opacity-45"
               />
             </label>
             <label className="space-y-1">
@@ -220,25 +230,36 @@ export default function SimulationPage() {
                 </div>
               </div>
 
-              <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
-                    <XAxis dataKey="rule" stroke="#71717a" fontSize={10} />
-                    <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} />
-                    <Tooltip
-                      contentStyle={{
-                        background: "#121212",
-                        border: "1px solid #282828",
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "11px" }} />
-                    <Bar dataKey="baseline" name={diff.label_a} fill="#e5e5e5" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="rerun" name={diff.label_b} fill="#f05a1f" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              {chartData.length <= 1 ? (
+                <div className="rounded-lg bg-[#121212] border border-[#282828] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span className="capitalize text-[#f5f5f4]">
+                    {chartData[0]?.rule ?? "No alert categories triggered"}
+                  </span>
+                  <span className="mono text-[#b4b4bc]">
+                    Original: {chartData[0]?.baseline ?? 0} · New: <strong className="text-[#f05a1f]">{chartData[0]?.rerun ?? 0}</strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="h-60">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <XAxis dataKey="rule" stroke="#71717a" fontSize={10} />
+                      <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} />
+                      <Tooltip
+                        contentStyle={{
+                          background: "#121212",
+                          border: "1px solid #282828",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Bar dataKey="baseline" name={diff.label_a} fill="#e5e5e5" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="rerun" name={diff.label_b} fill="#f05a1f" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -5,7 +5,7 @@ import { ArrowLeft, CheckCircle2, History, ShieldAlert, Sparkles } from "lucide-
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { cleanObservation, eventKindLabel, fmtSeq, formatCitationLink, ruleLabel, severityClass, skyApi, statusClass, zoneLabel } from "@/lib/api";
+import { cleanObservation, eventKindLabel, fmtSeq, severityClass, skyApi, statusClass, zoneLabel } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 function IncidentDetailInner() {
@@ -95,13 +95,9 @@ function IncidentDetailInner() {
             <span className={`mono text-[11px] uppercase px-2 py-0.5 rounded border ${statusClass(inc.status)}`}>
               Incident {inc.status}
             </span>
-            <span className="text-[11px] px-2 py-0.5 rounded border border-[#282828] text-[#b4b4bc]">
-              {ruleLabel(inc.rule_id)}
-            </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight">{inc.title}</h1>
           <div className="text-xs text-[#b4b4bc] flex flex-wrap items-center gap-3">
-            <span>Location: <span className="text-[#f5f5f4]">{zoneLabel(inc.zone)}</span></span>
             <span>Duration: <span className="text-[#f5f5f4]">{(inc.observed_ms / 1000).toFixed(0)} s</span></span>
             <span>
               Time in recording:{" "}
@@ -110,10 +106,10 @@ function IncidentDetailInner() {
               </span>
             </span>
             <Link
-              href={`/replay?seq=${inc.start_seq}`}
+              href={`/replay?run=${encodeURIComponent(inc.run_id)}&seq=${inc.start_seq}`}
               className="text-[#f05a1f] hover:underline"
             >
-              {formatCitationLink(inc.citation)} →
+              Open in Replay →
             </Link>
           </div>
           {inc.recommendation && (
@@ -322,20 +318,33 @@ function IncidentDetailInner() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">Footage Around the Incident</h2>
           <div className="flex flex-wrap gap-1.5">
-            {(inc.evidence ?? []).map((ev) => (
-              <button
-                key={ev.id}
-                type="button"
-                onClick={() => setSelectedEventId(ev.id)}
-                className={`text-[11px] px-2.5 py-1 rounded border ${
-                  activeEvId === ev.id
-                    ? "border-[#f05a1f] bg-orange-500/15 text-[#ffb08f]"
-                    : "border-[#282828] text-[#b4b4bc]"
-                }`}
-              >
-                {eventKindLabel(ev.kind)} ({fmtSeq(ev.start_seq)}–{fmtSeq(ev.end_seq)})
-              </button>
-            ))}
+            {(() => {
+              const evs = inc.evidence ?? [];
+              const grouped: { id: string; label: string }[] = [];
+              for (const ev of evs) {
+                const span = `${fmtSeq(ev.start_seq)}–${fmtSeq(ev.end_seq)}`;
+                const existing = grouped.find((g) => g.label.endsWith(`(${span})`));
+                if (existing) {
+                  existing.label = existing.label.replace(` (${span})`, ` & ${eventKindLabel(ev.kind)} (${span})`);
+                } else {
+                  grouped.push({ id: ev.id, label: `${eventKindLabel(ev.kind)} (${span})` });
+                }
+              }
+              return grouped.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setSelectedEventId(g.id)}
+                  className={`text-[11px] px-2.5 py-1 rounded border ${
+                    activeEvId === g.id
+                      ? "border-[#f05a1f] bg-orange-500/15 text-[#ffb08f]"
+                      : "border-[#282828] text-[#b4b4bc]"
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ));
+            })()}
           </div>
         </div>
         {bundleLoading && !!activeEvId ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bot, Send, ShieldAlert, Wrench } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
@@ -117,6 +117,16 @@ export default function AnalystPage() {
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<AnalystAnswer[]>([]);
 
+  const { data: activeSnap } = useQuery({
+    queryKey: ["snapshot", activeRunId],
+    queryFn: () => skyApi.runSnapshot(activeRunId!),
+    enabled: !!activeRunId,
+  });
+  const isFixedCam = activeSnap?.source_type === "prerecorded";
+  const starterPrompts = isFixedCam
+    ? STARTER_PROMPTS.filter((p) => !p.toLowerCase().includes("battery"))
+    : STARTER_PROMPTS;
+
   const askMutation = useMutation({
     mutationFn: (q: string) => skyApi.askQuestion(activeRunId!, q),
     onSuccess: (ans) => {
@@ -173,7 +183,7 @@ export default function AnalystPage() {
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {STARTER_PROMPTS.map((prompt) => (
+              {starterPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"

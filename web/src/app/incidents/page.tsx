@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { fmtSeq, ruleLabel, severityClass, skyApi, statusClass, zoneLabel } from "@/lib/api";
+import { fmtSeq, severityClass, skyApi, statusClass } from "@/lib/api";
 import { useOpsStore } from "@/lib/store";
 
 export default function IncidentsPage() {
@@ -110,8 +110,6 @@ export default function IncidentsPage() {
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[#b4b4bc]">
-                    <span>{ruleLabel(inc.rule_id)}</span>
-                    <span>{zoneLabel(inc.zone)}</span>
                     <span className="mono">
                       {fmtSeq(inc.start_seq)}–{inc.end_seq !== null ? fmtSeq(inc.end_seq) : "ongoing"}
                     </span>
